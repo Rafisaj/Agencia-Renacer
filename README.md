@@ -124,5 +124,9 @@ pytest
 
 ## Autor
 
-**José Onell Guerrero Salazar** — Ingeniería en Computación, UNI (Nicaragua). Proyecto académico de la clase de Algoritmización y Estructuras de Datos (AED).
-* GitHub: [@Rafisaj](https://github.com/Rafisaj)
+## Desarrolladores
+
+* **José Onell Guerrero Salazar** — [GitHub](https://github.com/Rafisaj)
+* **Mateo Rigoberto Pérez Meza** — [GitHub](https://github.com/mattprrz)
+
+*Proyecto académico desarrollado para la asignatura de Algoritmización y Estructuras de Datos (AED) — Universidad Nacional de Ingeniería (UNI).*
