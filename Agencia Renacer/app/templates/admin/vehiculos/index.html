@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Flota de Vehículos — Administración{% endblock %}
+
+{% block page_icon %}<i class="bi bi-truck text-primary me-2"></i>{% endblock %}
+{% block page_title %}Flota de Vehículos{% endblock %}
+{% block page_subtitle %}Administración de unidades de transporte, capacidad de carga en cajas y disponibilidad operativa{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios_index') }}">Administración</a></li>
+<li class="breadcrumb-item active" aria-current="page">Vehículos</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('admin.vehiculo_nuevo') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm rounded-pill px-3" id="btn-nuevo-vehiculo">
+    <i class="bi bi-plus-circle-fill"></i>
+    <span>Nuevo Vehículo</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- ── KPI Cards ── -->
+    <div class="col-12">
+        <div class="row g-3">
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100">
+                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: .72rem;">Total Flota</div>
+                    <div class="fs-2 fw-bold text-dark mt-1">{{ kpis.total }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">Unidades registradas</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100 border-start border-4 border-success">
+                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: .72rem;">Disponibles</div>
+                    <div class="fs-2 fw-bold text-success mt-1">{{ kpis.disponibles }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">Listos para ruta</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100 border-start border-4 border-primary">
+                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: .72rem;">En Ruta</div>
+                    <div class="fs-2 fw-bold text-primary mt-1">{{ kpis.en_ruta }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">En distribución activa</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100 border-start border-4 border-warning">
+                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: .72rem;">Mantenimiento</div>
+                    <div class="fs-2 fw-bold text-warning mt-1">{{ kpis.mantenimiento }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">En taller / revisión</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100 border-start border-4 border-secondary">
+                    <div class="text-muted small fw-semibold text-uppercase" style="font-size: .72rem;">Inactivos</div>
+                    <div class="fs-2 fw-bold text-secondary mt-1">{{ kpis.inactivos }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">Fuera de servicio</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="card border-0 shadow-sm text-center p-3 h-100 bg-primary-subtle text-primary border-0">
+                    <div class="small fw-semibold text-uppercase" style="font-size: .72rem;">Capacidad Total</div>
+                    <div class="fs-2 fw-bold mt-1">{{ kpis.capacidad_total }}</div>
+                    <small class="text-muted" style="font-size: .75rem;">Cajas / Cajillas</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Tabla de Vehículos ── -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h6 class="card-title mb-0 fw-bold text-primary d-flex align-items-center gap-2">
+                        <i class="bi bi-truck"></i>
+                        <span>Directorio de Unidades de Distribución</span>
+                    </h6>
+                    <small class="text-muted">Lista completa de vehículos disponibles para ventas y choferes</small>
+                </div>
+
+                <!-- Buscador y filtro rápido -->
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="input-group input-group-sm" style="max-width: 250px;">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="filtroTexto" class="form-control bg-light border-start-0" placeholder="Buscar por placa, marca o modelo...">
+                    </div>
+                    <select id="filtroEstado" class="form-select form-select-sm" style="max-width: 170px;">
+                        <option value="">Todos los estados</option>
+                        <option value="DISPONIBLE">Disponibles</option>
+                        <option value="EN_RUTA">En Ruta</option>
+                        <option value="MANTENIMIENTO">Mantenimiento</option>
+                        <option value="INACTIVO">Inactivos</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive" style="min-height: 260px; overflow-y: visible;">
+                    <table class="table table-hover align-middle mb-0" id="tablaVehiculos">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th style="min-width: 130px;">Placa</th>
+                                <th style="min-width: 200px;">Marca y Modelo</th>
+                                <th style="min-width: 140px;" class="text-center">Capacidad de Carga</th>
+                                <th style="min-width: 150px;" class="text-center">Estado Operativo</th>
+                                <th style="min-width: 140px;" class="text-center">Historial</th>
+                                <th style="width: 180px;" class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyVehiculos">
+                            {% for v in vehiculos %}
+                            <tr class="fila-vehiculo" 
+                                data-placa="{{ v.placa | lower }}" 
+                                data-marca="{{ v.marca | lower }}" 
+                                data-modelo="{{ v.modelo | lower }}"
+                                data-estado="{{ v.estado }}">
+                                
+                                <!-- Placa con estilo distintivo -->
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="px-2 py-1 bg-dark text-white rounded font-monospace fw-bold shadow-sm" style="font-size: .85rem; letter-spacing: .08em; border: 1px solid #475569;">
+                                            <i class="bi bi-card-heading me-1 opacity-75"></i>{{ v.placa }}
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- Marca y Modelo -->
+                                <td>
+                                    <div class="fw-bold text-dark">{{ v.marca }}</div>
+                                    <div class="text-muted small">{{ v.modelo }}</div>
+                                </td>
+
+                                <!-- Capacidad -->
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border px-2 py-1 fs-6">
+                                        <i class="bi bi-box-seam text-primary me-1"></i>
+                                        <strong>{{ v.capacidad_cajas }}</strong>
+                                        <span class="text-muted fw-normal small"> cajas</span>
+                                    </span>
+                                </td>
+
+                                <!-- Estado Operativo -->
+                                <td class="text-center">
+                                    {% if v.estado == 'DISPONIBLE' %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Disponible
+                                        </span>
+                                    {% elif v.estado == 'EN_RUTA' %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill">
+                                            <i class="bi bi-truck me-1"></i>En Ruta
+                                        </span>
+                                    {% elif v.estado == 'MANTENIMIENTO' %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1 rounded-pill">
+                                            <i class="bi bi-wrench-adjustable me-1"></i>Mantenimiento
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill">
+                                            <i class="bi bi-slash-circle me-1"></i>Inactivo
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <!-- Historial de uso -->
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2 small">
+                                        <span class="badge bg-light text-secondary border" title="Rutas realizadas">
+                                            <i class="bi bi-geo-alt me-1 text-primary"></i>{{ v.total_rutas }} rutas
+                                        </span>
+                                        <span class="badge bg-light text-secondary border" title="Despachos y ventas">
+                                            <i class="bi bi-receipt me-1 text-success"></i>{{ v.total_ventas }} ventas
+                                        </span>
+                                    </div>
+                                        <!-- Acciones -->
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-1 justify-content-end">
+                                        <!-- Botón rápido Editar -->
+                                        <a href="{{ url_for('admin.vehiculo_editar', id_vehiculo=v.id_vehiculo) }}" 
+                                           class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 px-2 py-1 shadow-sm"
+                                           title="Editar datos de este vehículo">
+                                            <i class="bi bi-pencil-square"></i>
+                                            <span>Editar</span>
+                                        </a>
+
+                                        <!-- Menú desplegable de Acciones / Estado / Eliminar -->
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle px-2 py-1 shadow-sm d-inline-flex align-items-center gap-1" 
+                                                    type="button" 
+                                                    data-bs-toggle="dropdown" 
+                                                    data-bs-boundary="viewport"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                                    aria-expanded="false" 
+                                                    title="Más opciones del vehículo">
+                                                <span>Acciones</span>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border py-2" 
+                                                style="border-radius: 12px; min-width: 220px; z-index: 1070; border-color: rgba(0,0,0,0.08) !important;">
+                                                <li>
+                                                    <a class="dropdown-item px-3 py-2 d-flex align-items-center gap-2" href="{{ url_for('admin.vehiculo_editar', id_vehiculo=v.id_vehiculo) }}">
+                                                        <i class="bi bi-pencil-square text-primary fs-6"></i>
+                                                        <div>
+                                                            <div class="fw-semibold text-dark">Editar información</div>
+                                                            <small class="text-muted" style="font-size: .72rem;">Placa, modelo, capacidad</small>
+                                                        </div>
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li class="dropdown-header small text-muted text-uppercase fw-bold px-3 py-1" style="font-size: .68rem; letter-spacing: .05em;">
+                                                    <i class="bi bi-sliders me-1"></i>Cambiar Estado
+                                                </li>
+                                                {% if v.estado != 'DISPONIBLE' %}
+                                                <li>
+                                                    <form action="{{ url_for('admin.vehiculo_cambiar_estado', id_vehiculo=v.id_vehiculo) }}" method="POST" class="m-0">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <input type="hidden" name="estado" value="DISPONIBLE">
+                                                        <button type="submit" class="dropdown-item px-3 py-2 text-success d-flex align-items-center gap-2">
+                                                            <i class="bi bi-check-circle-fill"></i>
+                                                            <span>Marcar como Disponible</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                {% if v.estado != 'MANTENIMIENTO' %}
+                                                <li>
+                                                    <form action="{{ url_for('admin.vehiculo_cambiar_estado', id_vehiculo=v.id_vehiculo) }}" method="POST" class="m-0">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <input type="hidden" name="estado" value="MANTENIMIENTO">
+                                                        <button type="submit" class="dropdown-item px-3 py-2 text-warning-emphasis d-flex align-items-center gap-2">
+                                                            <i class="bi bi-wrench-adjustable-circle-fill text-warning"></i>
+                                                            <span>Mandar a Taller / Mant.</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                {% if v.estado != 'INACTIVO' %}
+                                                <li>
+                                                    <form action="{{ url_for('admin.vehiculo_cambiar_estado', id_vehiculo=v.id_vehiculo) }}" method="POST" class="m-0">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <input type="hidden" name="estado" value="INACTIVO">
+                                                        <button type="submit" class="dropdown-item px-3 py-2 text-secondary d-flex align-items-center gap-2">
+                                                            <i class="bi bi-slash-circle-fill"></i>
+                                                            <span>Marcar como Inactivo</span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item px-3 py-2 text-danger d-flex align-items-center gap-2" 
+                                                            onclick="confirmarEliminar('{{ v.id_vehiculo }}', '{{ v.placa }}', '{{ v.total_rutas + v.total_ventas }}')">
+                                                        <i class="bi bi-trash3-fill"></i>
+                                                        <span>Eliminar / Retirar</span>
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-light border border-2 border-dashed shadow-sm" style="width: 76px; height: 76px;">
+                                        <i class="bi bi-truck text-primary fs-2"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-1">No hay vehículos registrados</h6>
+                                    <p class="text-muted small mb-3">Comience registrando el primer vehículo de reparto para la flota.</p>
+                                    <a href="{{ url_for('admin.vehiculo_nuevo') }}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                                        <i class="bi bi-plus-circle me-1"></i>Registrar Vehículo
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="sinResultadosFiltro" class="text-center py-5 text-muted d-none">
+                    <i class="bi bi-funnel fs-2 text-secondary d-block mb-2"></i>
+                    <p class="mb-0">No se encontraron vehículos que coincidan con la búsqueda.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal Confirmar Eliminación / Desactivación ── -->
+<div class="modal fade" id="modalEliminarVehiculo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem;">
+            <div class="modal-header bg-danger text-white py-3">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Confirmar Acción de Vehículo</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEliminarVehiculo" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-truck text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">¿Desea retirar el vehículo <span id="spanPlacaModal" class="text-primary font-monospace"></span>?</h5>
+                    
+                    <div id="alertaHistorialModal" class="alert alert-warning text-start small mt-3 mb-0 d-none">
+                        <i class="bi bi-info-circle-fill me-1"></i>
+                        Este vehículo tiene <strong id="cantRegistrosModal">0</strong> registros históricos asociados (rutas o ventas). Para proteger la integridad de los reportes y facturas, <strong>se marcará como INACTIVO</strong> en lugar de borrarse físicamente.
+                    </div>
+
+                    <div id="alertaSinHistorialModal" class="alert alert-danger text-start small mt-3 mb-0 d-none">
+                        <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                        Este vehículo no tiene registros asociados. Será <strong>eliminado definitivamente</strong> del catálogo.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-4 justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold" id="btnConfirmarEliminar">Proceder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+
+    const inputTexto = document.getElementById('filtroTexto');
+    const selectEstado = document.getElementById('filtroEstado');
+    const filas = document.querySelectorAll('.fila-vehiculo');
+    const sinResultados = document.getElementById('sinResultadosFiltro');
+    const tabla = document.getElementById('tablaVehiculos');
+
+    // Inicializar dropdowns de acciones con estrategia fixed para evitar cortes por overflow
+    document.querySelectorAll('#tablaVehiculos .dropdown-toggle').forEach(el => {
+        new bootstrap.Dropdown(el, {
+            popperConfig: function () {
+                return { strategy: 'fixed' };
+            }
+        });
+    });
+
+    function aplicarFiltros() {
+        const query = (inputTexto.value || '').trim().toLowerCase();
+        const estadoSel = selectEstado.value;
+        let visibles = 0;
+
+        filas.forEach(fila => {
+            const placa = fila.dataset.placa || '';
+            const marca = fila.dataset.marca || '';
+            const modelo = fila.dataset.modelo || '';
+            const estado = fila.dataset.estado || '';
+
+            const coincideTexto = !query || placa.includes(query) || marca.includes(query) || modelo.includes(query);
+            const coincideEstado = !estadoSel || estado === estadoSel;
+
+            if (coincideTexto && coincideEstado) {
+                fila.classList.remove('d-none');
+                visibles++;
+            } else {
+                fila.classList.add('d-none');
+            }
+        });
+
+        if (filas.length > 0) {
+            if (visibles === 0) {
+                sinResultados.classList.remove('d-none');
+            } else {
+                sinResultados.classList.add('d-none');
+            }
+        }
+    }
+
+    if (inputTexto) inputTexto.addEventListener('input', aplicarFiltros);
+    if (selectEstado) selectEstado.addEventListener('change', aplicarFiltros);
+
+    // Modal de confirmación de eliminación
+    window.confirmarEliminar = function(idVehiculo, placa, totalUsos) {
+        const form = document.getElementById('formEliminarVehiculo');
+        form.action = `/admin/vehiculos/eliminar/${idVehiculo}`;
+
+        document.getElementById('spanPlacaModal').textContent = placa;
+        const alertaHistorial = document.getElementById('alertaHistorialModal');
+        const alertaSin = document.getElementById('alertaSinHistorialModal');
+        const cantReg = document.getElementById('cantRegistrosModal');
+
+        const usos = parseInt(totalUsos, 10) || 0;
+        if (usos > 0) {
+            cantReg.textContent = usos;
+            alertaHistorial.classList.remove('d-none');
+            alertaSin.classList.add('d-none');
+        } else {
+            alertaHistorial.classList.add('d-none');
+            alertaSin.classList.remove('d-none');
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('modalEliminarVehiculo'));
+        modal.show();
+    };
+});
+</script>
+{% endblock %}

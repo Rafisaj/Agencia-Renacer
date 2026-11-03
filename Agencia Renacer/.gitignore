@@ -1,0 +1,46 @@
+# =============================================================================
+# .gitignore - Sistema Agencia Renacer
+# =============================================================================
+
+# --- Archivos sensibles (¡NUNCA a Git!) ---
+.env
+*.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- Entornos Virtuales ---
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# --- IDEs ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Base de datos local de prueba ---
+*.db
+*.sqlite3

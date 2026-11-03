@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistema de Control de Distribución y Envases Retornables - Agencia Renacer">
+    <meta name="author" content="Agencia Renacer - UNI Nicaragua">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+    <title>{% block title %}{{ titulo | default('Inicio') }}{% endblock %} &mdash; {{ app_name }}</title>
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+    <!-- Google Fonts: Inter -->
+    <link href="{{ url_for('static', filename='vendor/inter/inter.css') }}" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link href="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap5.min.css') }}" rel="stylesheet">
+    <!-- CSS Personalizado -->
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- =========================================================
+     SIDEBAR IZQUIERDO FIJO
+     ========================================================= -->
+<nav id="sidebar" class="sidebar d-flex flex-column" aria-label="Menú de navegación">
+
+    <!-- Logo y Nombre de la Empresa -->
+    <div class="sidebar-brand d-flex align-items-center justify-content-between px-3 py-3">
+        <div class="d-flex align-items-center">
+            <div class="brand-icon me-3">
+                <img src="{{ url_for('static', filename='img/logo-circulo.png') }}" alt="Logo de Agencia Renacer">
+            </div>
+            <div class="brand-text">
+                <span class="brand-name fw-bold text-white d-block lh-1" style="font-size:1.05rem">Agencia</span>
+                <span class="brand-name fw-bold text-white d-block lh-1" style="font-size:1.05rem">Renacer</span>
+                <small class="text-white-50" style="font-size: 0.62rem; letter-spacing:.04em;">SISTEMA DE DISTRIBUCIÓN</small>
+            </div>
+        </div>
+        <!-- Botón cerrar en pantallas pequeñas -->
+        <button type="button" class="btn btn-sm btn-link text-white-50 d-lg-none p-1 text-decoration-none" id="sidebarCloseBtn" aria-label="Cerrar menú">
+            <i class="bi bi-x-lg fs-5"></i>
+        </button>
+    </div>
+
+    <hr class="sidebar-divider">
+
+    <!-- Menú Principal -->
+    <ul class="nav flex-column px-2 flex-grow-1" id="sidebarMenu">
+
+    {% if current_user.get('nombre_rol', '')|lower == 'chofer' %}
+    {# ================================================================
+       MENÚ EXCLUSIVO DEL CHOFER — Solo módulos relevantes para su trabajo
+       ================================================================ #}
+
+        <!-- Mi Dashboard -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('chofer.dashboard') %}active{% endif %}"
+               href="{{ url_for('chofer.dashboard') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Mi Dashboard">
+                <i class="bi bi-speedometer2 nav-icon"></i>
+                <span class="nav-label">Mi Dashboard</span>
+            </a>
+        </li>
+
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Mi Trabajo</small>
+        </li>
+
+        <!-- Mi Ruta de Hoy -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('chofer.mi_ruta') %}active{% endif %}"
+               href="{{ url_for('chofer.mi_ruta') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Mi Ruta de Hoy">
+                <i class="bi bi-map nav-icon"></i>
+                <span class="nav-label">Mi Ruta de Hoy</span>
+            </a>
+        </li>
+
+        <!-- Registrar Entrega -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('chofer.nueva_entrega') %}active{% endif %}"
+               href="{{ url_for('chofer.nueva_entrega') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Registrar Entrega">
+                <i class="bi bi-plus-circle nav-icon"></i>
+                <span class="nav-label">Registrar Entrega</span>
+            </a>
+        </li>
+
+        <!-- Cierre de Ruta -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('chofer.cierre_ruta') %}active{% endif %}"
+               href="{{ url_for('chofer.cierre_ruta') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Cierre de Ruta">
+                <i class="bi bi-flag-fill nav-icon"></i>
+                <span class="nav-label">Cierre de Ruta</span>
+            </a>
+        </li>
+
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Historial</small>
+        </li>
+
+        <!-- Mi Historial -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('chofer.historial') %}active{% endif %}"
+               href="{{ url_for('chofer.historial') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Historial de Rutas">
+                <i class="bi bi-clock-history nav-icon"></i>
+                <span class="nav-label">Mis Rutas</span>
+            </a>
+        </li>
+
+    {% else %}
+    {# ================================================================
+       MENÚ COMPLETO — Admin, Vendedor y otros roles
+       ================================================================ #}
+
+        <!-- Dashboard -->
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('dashboard') %}active{% endif %}"
+               href="{{ url_for('dashboard.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Dashboard">
+                <i class="bi bi-speedometer2 nav-icon"></i>
+                <span class="nav-label">Dashboard</span>
+            </a>
+        </li>
+
+        {% if tiene_rol('Admin', 'Vendedor') %}
+        <!-- ── Sección Operaciones (Admin, Vendedor) ── -->
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Operaciones</small>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'ventas.nueva_venta' %}active{% endif %}"
+               href="{{ url_for('ventas.nueva_venta') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Nueva Venta">
+                <i class="bi bi-cart-plus nav-icon"></i>
+                <span class="nav-label">Nueva Venta / Ruta</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'ventas.index' %}active{% endif %}"
+               href="{{ url_for('ventas.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Historial de Ventas">
+                <i class="bi bi-receipt nav-icon"></i>
+                <span class="nav-label">Historial de Ventas</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('facturas') %}active{% endif %}"
+               href="{{ url_for('facturas.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Facturas Fiscales DGI">
+                <i class="bi bi-receipt-cutoff nav-icon"></i>
+                <span class="nav-label">Facturas Fiscales</span>
+            </a>
+        </li>
+        {% endif %}
+
+        <!-- ── Sección Catálogo ── -->
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Catálogo</small>
+        </li>
+
+        {% if tiene_rol('Admin', 'Vendedor') %}
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('clientes') %}active{% endif %}"
+               href="{{ url_for('clientes.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Clientes">
+                <i class="bi bi-people nav-icon"></i>
+                <span class="nav-label">Clientes</span>
+            </a>
+        </li>
+        {% endif %}
+
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('productos') and request.endpoint != 'productos.categorias' %}active{% endif %}"
+               href="{{ url_for('productos.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Productos">
+                <i class="bi bi-box-seam nav-icon"></i>
+                <span class="nav-label">Productos</span>
+            </a>
+        </li>
+
+        {% if tiene_rol('Admin', 'Bodeguero') %}
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'productos.categorias' %}active{% endif %}"
+               href="{{ url_for('productos.categorias') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Categorías">
+                <i class="bi bi-tags nav-icon"></i>
+                <span class="nav-label">Categorías</span>
+            </a>
+        </li>
+        {% endif %}
+
+        {% if tiene_rol('Admin', 'Vendedor') %}
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'reportes.envases_calle' %}active{% endif %}"
+               href="{{ url_for('reportes.envases_calle') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Envases en Calle">
+                <i class="bi bi-arrow-repeat nav-icon"></i>
+                <span class="nav-label">Envases en Calle</span>
+            </a>
+        </li>
+        {% endif %}
+
+        <!-- ── Sección Reportes ── -->
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Reportes</small>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'reportes.index' or request.endpoint == 'reportes.ventas_dia' %}active{% endif %}"
+               href="{{ url_for('reportes.index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Reportes Gerenciales">
+                <i class="bi bi-bar-chart-line nav-icon"></i>
+                <span class="nav-label">Reportes</span>
+            </a>
+        </li>
+
+        {% if tiene_rol('Admin', 'Bodeguero') %}
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'reportes.inventario' %}active{% endif %}"
+               href="{{ url_for('reportes.inventario') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Inventario y Valorización">
+                <i class="bi bi-journal-text nav-icon"></i>
+                <span class="nav-label">Inventario / Stock</span>
+            </a>
+        </li>
+        {% endif %}
+
+        <!-- ── Administración (solo Admin) ── -->
+        {% if current_user.get('nombre_rol', '')|lower == 'admin' %}
+        <li class="nav-section-title mt-3 mb-1 px-2">
+            <small class="text-uppercase fw-semibold text-white-50" style="font-size:.63rem;letter-spacing:.1em">Administración</small>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.usuario') %}active{% endif %}"
+               href="{{ url_for('admin.usuarios_index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Usuarios">
+                <i class="bi bi-person-gear nav-icon"></i>
+                <span class="nav-label">Gestión de Usuarios</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.vehiculo') %}active{% endif %}"
+               href="{{ url_for('admin.vehiculos_index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Flota de Vehículos">
+                <i class="bi bi-truck nav-icon"></i>
+                <span class="nav-label">Vehículos / Flota</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'admin.configuracion_index' or request.endpoint == 'admin.configuracion_actualizar' %}active{% endif %}"
+               href="{{ url_for('admin.configuracion_index') }}"
+               data-bs-toggle="tooltip" data-bs-placement="right" title="Configuración">
+                <i class="bi bi-sliders nav-icon"></i>
+                <span class="nav-label">Configuración</span>
+            </a>
+        </li>
+        {% endif %}
+
+    {% endif %}{# fin if chofer #}
+
+    </ul>
+
+
+    <!-- Footer del Sidebar -->
+    <div class="sidebar-footer px-3 py-3 mt-auto">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <div class="user-avatar-sm">
+                <i class="bi bi-person-circle text-white-50 fs-5"></i>
+            </div>
+            <div class="nav-label overflow-hidden">
+                <small class="text-white d-block fw-semibold text-truncate" style="font-size:.78rem">
+                    {{ current_user.get('nombre_completo', 'Usuario') }}
+                </small>
+                <small class="text-white-50" style="font-size:.65rem">
+                    {{ current_user.get('nombre_rol', '') }}
+                </small>
+            </div>
+        </div>
+        <small class="text-white-50 nav-label" style="font-size:.63rem">
+            {{ app_name }} v{{ app_version }}
+        </small>
+        <!-- Botón para colapsar en escritorio -->
+        <button type="button" class="btn btn-sm text-white-50 w-100 py-1 d-none d-lg-flex align-items-center justify-content-center gap-2 border-0 mt-2" 
+                id="sidebarCollapseDesktopBtn" title="Colapsar menú lateral" style="background: rgba(255,255,255,0.06); font-size: .75rem; border-radius: 8px;">
+            <i class="bi bi-chevron-left" id="collapseChevron"></i>
+            <span class="nav-label">Colapsar menú</span>
+        </button>
+    </div>
+</nav>
+<!-- /SIDEBAR -->
+
+<!-- Backdrop oscuro para móvil/tablet -->
+<div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+
+<!-- =========================================================
+     CONTENIDO PRINCIPAL
+     ========================================================= -->
+<div class="main-wrapper" id="mainWrapper">
+
+    <!-- ── NAVBAR SUPERIOR ── -->
+    <nav class="navbar-top d-flex align-items-center justify-content-between px-3 px-md-4" id="topNavbar">
+
+        <!-- Izquierda: Toggle + Breadcrumb -->
+        <div class="d-flex align-items-center gap-2 gap-md-3">
+            <button type="button" class="btn toggle-btn" id="sidebarToggle"
+                    aria-label="Alternar menú lateral" aria-expanded="true"
+                    aria-controls="sidebar" title="Alternar menú lateral">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+
+            <nav aria-label="breadcrumb" class="d-none d-md-block">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item">
+                        <a href="{{ url_for('dashboard.index') }}" class="text-decoration-none text-muted">
+                            <i class="bi bi-house-door"></i>
+                        </a>
+                    </li>
+                    {% block breadcrumb %}
+                    <li class="breadcrumb-item active" aria-current="page">
+                        {{ titulo | default('Dashboard') }}
+                    </li>
+                    {% endblock %}
+                </ol>
+            </nav>
+        </div>
+
+        <!-- Derecha: Acciones del usuario -->
+        <div class="d-flex align-items-center gap-1">
+
+            <!-- Notificaciones -->
+            <button class="btn btn-link p-2 position-relative text-muted"
+                    id="btn-notificaciones" title="Notificaciones" aria-label="Notificaciones">
+                <i class="bi bi-bell fs-5"></i>
+                <span class="position-absolute top-1 start-100 translate-middle badge rounded-pill bg-danger"
+                      style="font-size:.6rem; top:6px!important; right:2px!important; left:auto!important; transform:none!important;">
+                    <span class="visually-hidden">notificaciones sin leer</span>
+                </span>
+            </button>
+
+            <!-- Divider vertical -->
+            <div class="vr mx-1 text-muted opacity-25" style="height:28px;align-self:center;"></div>
+
+            <!-- Dropdown del Usuario -->
+            <div class="dropdown">
+                <button class="btn user-menu-btn d-flex align-items-center gap-2 dropdown-toggle"
+                        type="button" data-bs-toggle="dropdown"
+                        aria-expanded="false" id="userMenuBtn">
+                    <div class="user-avatar-nav d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
+                         style="width:32px;height:32px;font-size:.8rem;flex-shrink:0;">
+                        {{ current_user.get('nombre_completo', 'U')[0]|upper }}
+                    </div>
+                    <div class="d-none d-sm-block text-start" style="line-height:1.2">
+                        <small class="d-block fw-semibold text-dark" style="font-size:.82rem;">
+                            {{ current_user.get('nombre_completo', 'Usuario') }}
+                        </small>
+                        <small class="text-muted" style="font-size:.7rem;">
+                            {{ current_user.get('nombre_rol', '') }}
+                        </small>
+                    </div>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1"
+                    aria-labelledby="userMenuBtn" style="min-width:200px;">
+                    <li class="px-3 py-2 border-bottom">
+                        <p class="mb-0 fw-semibold text-dark" style="font-size:.85rem;">
+                            {{ current_user.get('nombre_completo', 'Usuario') }}
+                        </p>
+                        <small class="text-muted">{{ current_user.get('nombre_rol', '') }}</small>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-2"
+                           href="{{ url_for('perfil.index') }}"
+                           id="menu-perfil">
+                            <i class="bi bi-person-circle me-2 text-primary"></i>Mi Perfil
+                        </a>
+                    </li>
+                    {% if current_user.get('nombre_rol', '')|lower == 'admin' %}
+                    <li>
+                        <a class="dropdown-item py-2"
+                           href="{{ url_for('perfil.configuracion') }}"
+                           id="menu-config">
+                            <i class="bi bi-gear me-2 text-secondary"></i>Configuración
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li>
+                        <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="dropdown-item py-2 text-danger" id="btn-logout">
+                                <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+
+            </div>
+        </div>
+    </nav>
+    <!-- /NAVBAR SUPERIOR -->
+
+
+    <!-- ── ÁREA DE CONTENIDO ── -->
+    <main class="main-content" id="mainContent" role="main">
+
+        <!-- Encabezado de página -->
+        <div class="page-header d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+            <div>
+                <h1 class="page-title mb-1">
+                    {% block page_icon %}<i class="bi bi-speedometer2 me-2 text-primary"></i>{% endblock %}
+                    {% block page_title %}{{ titulo | default('Dashboard') }}{% endblock %}
+                </h1>
+                <p class="page-subtitle text-muted mb-0 fs-sm">
+                    {% block page_subtitle %}{% endblock %}
+                </p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                {% block page_actions %}{% endblock %}
+            </div>
+        </div>
+
+        <!-- Mensajes Flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div id="flashMessages" class="mb-4">
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show border-0 shadow-sm d-flex align-items-center gap-2"
+                         role="alert" id="flash-{{ loop.index }}">
+                        <i class="bi fs-5
+                            {% if category == 'success' %}bi-check-circle-fill text-success
+                            {% elif category == 'danger' %}bi-exclamation-triangle-fill text-danger
+                            {% elif category == 'warning' %}bi-exclamation-circle-fill text-warning
+                            {% else %}bi-info-circle-fill text-info{% endif %}
+                            flex-shrink-0"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- CONTENIDO ESPECÍFICO DE CADA VISTA -->
+        {% block content %}{% endblock %}
+
+    </main>
+    <!-- /ÁREA DE CONTENIDO -->
+
+
+    <!-- ── FOOTER ── -->
+    <footer class="app-footer d-flex align-items-center justify-content-between px-4" role="contentinfo">
+        <small class="text-muted">
+            &copy; 2025 <strong>Agencia Renacer</strong> &mdash;
+            Proyecto UNI Nicaragua
+        </small>
+        <small class="text-muted d-none d-md-block">
+            <i class="bi bi-code-slash me-1"></i>v{{ app_version }}
+            &nbsp;&bull;&nbsp;
+            <span id="clock">--:--</span>
+        </small>
+    </footer>
+
+</div>
+<!-- /CONTENIDO PRINCIPAL -->
+
+
+<!-- ── TOAST CONTAINER ── -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index:9999;"></div>
+
+
+<!-- ── SCRIPTS ── -->
+<script src="{{ url_for('static', filename='vendor/jquery/jquery-3.7.1.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap5.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+<script>
+/* ================================================================
+   LAYOUT CORE: Sidebar toggle, reloj, flash auto-dismiss, toasts
+   ================================================================ */
+(function () {
+    'use strict';
+
+    // ── Reloj en el footer ──
+    function updateClock() {
+        const el = document.getElementById('clock');
+        if (el) {
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit' });
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // ── Auto-dismiss de alertas flash (4 segundos) ──
+    setTimeout(() => {
+        document.querySelectorAll('#flashMessages .alert').forEach(el => {
+            const instance = bootstrap.Alert.getOrCreateInstance(el);
+            instance && instance.close();
+        });
+    }, 4500);
+
+    // ── Tooltips Bootstrap ──
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+        new bootstrap.Tooltip(el, { trigger: 'hover' });
+    });
+
+    // ── Confirmación de eliminación ──
+    document.querySelectorAll('[data-confirm-delete]').forEach(btn => {
+        btn.addEventListener('click', e => {
+            const name = btn.dataset.itemName || 'este registro';
+            if (!confirm(`¿Está seguro de eliminar "${name}"?\nEsta acción no se puede deshacer.`)) {
+                e.preventDefault();
+            }
+        });
+    });
+
+}());
+
+/* ================================================================
+   FUNCIÓN GLOBAL: showToast(mensaje, tipo)
+   Uso: showToast('Guardado exitosamente', 'success')
+        showToast('Error al procesar', 'danger')
+   ================================================================ */
+function showToast(message, type = 'success') {
+    const cfg = {
+        success: { icon: 'check-circle-fill',       color: 'text-success', title: 'Éxito' },
+        danger:  { icon: 'exclamation-triangle-fill',color: 'text-danger',  title: 'Error' },
+        warning: { icon: 'exclamation-circle-fill',  color: 'text-warning', title: 'Atención' },
+        info:    { icon: 'info-circle-fill',          color: 'text-info',   title: 'Información' },
+    };
+    const { icon, color, title } = cfg[type] || cfg.info;
+    const id = `toast-${Date.now()}`;
+
+    const html = `
+        <div id="${id}" class="toast align-items-center shadow border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body d-flex align-items-center gap-2">
+                    <i class="bi bi-${icon} ${color} fs-5 flex-shrink-0"></i>
+                    <span>${escapeHtml(message)}</span>
+                </div>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+        </div>`;
+
+    document.getElementById('toastContainer').insertAdjacentHTML('beforeend', html);
+    const el = document.getElementById(id);
+    new bootstrap.Toast(el, { delay: 4000 }).show();
+    el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+</script>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

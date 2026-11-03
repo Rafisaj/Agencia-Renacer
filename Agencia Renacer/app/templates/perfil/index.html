@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Perfil{% endblock %}
+
+{% block page_icon %}<i class="bi bi-person-circle me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Mi Perfil{% endblock %}
+{% block page_subtitle %}Gestiona tu información personal y seguridad de la cuenta.{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Mi Perfil</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Avatar con iniciales ── */
+  .perfil-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    letter-spacing: .04em;
+  }
+  /* ── Colores del avatar basados en el primer char del nombre ── */
+  .avatar-color-0 { background: linear-gradient(135deg, #4361ee, #3a0ca3); }
+  .avatar-color-1 { background: linear-gradient(135deg, #f72585, #b5179e); }
+  .avatar-color-2 { background: linear-gradient(135deg, #4cc9f0, #4361ee); }
+  .avatar-color-3 { background: linear-gradient(135deg, #06d6a0, #118ab2); }
+  .avatar-color-4 { background: linear-gradient(135deg, #f8961e, #f3722c); }
+  .avatar-color-5 { background: linear-gradient(135deg, #90e0ef, #00b4d8); }
+  .avatar-color-6 { background: linear-gradient(135deg, #e63946, #c1121f); }
+  .avatar-color-7 { background: linear-gradient(135deg, #7b2d8b, #c77dff); }
+  .avatar-color-8 { background: linear-gradient(135deg, #52b788, #1b4332); }
+  .avatar-color-9 { background: linear-gradient(135deg, #ff9f1c, #ffbf69); }
+
+  /* ── Sección de perfil superior ── */
+  .perfil-hero {
+    background: linear-gradient(135deg, #1e3a5f 0%, #0d1f3c 100%);
+    border-radius: 1rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .perfil-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.04);
+  }
+  .perfil-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.03);
+  }
+
+  /* ── Cards ── */
+  .perfil-card {
+    border: none;
+    border-radius: .875rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    transition: box-shadow .2s;
+  }
+  .perfil-card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,.12);
+  }
+  .perfil-card .card-header {
+    background: transparent;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+    padding: 1.25rem 1.5rem .75rem;
+    font-weight: 600;
+    font-size: .95rem;
+  }
+
+  /* ── Campos de formulario ── */
+  .form-control:disabled,
+  .form-control[readonly] {
+    background-color: #f8f9fa;
+    color: #6c757d;
+    cursor: not-allowed;
+  }
+  .form-control:not(:disabled):not([readonly]):focus {
+    border-color: #4361ee;
+    box-shadow: 0 0 0 .2rem rgba(67,97,238,.15);
+  }
+
+  /* ── Indicador de fortaleza de contraseña ── */
+  .password-strength {
+    height: 4px;
+    border-radius: 2px;
+    transition: width .3s ease, background-color .3s ease;
+  }
+
+  /* ── Badge de rol ── */
+  .badge-rol {
+    font-size: .75rem;
+    padding: .4em .8em;
+    border-radius: 2rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+  }
+
+  /* ── Botón de edición inline ── */
+  .btn-edit-toggle {
+    transition: all .2s;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Calcular iniciales y color del avatar ── #}
+{% set nombre = perfil.nombre_completo or 'U' %}
+{% set partes = nombre.split() %}
+{% if partes|length >= 2 %}
+  {% set iniciales = partes[0][0]|upper ~ partes[-1][0]|upper %}
+{% else %}
+  {% set iniciales = nombre[:2]|upper %}
+{% endif %}
+{# Color basado en la longitud del nombre (0-9) para Jinja2 puro #}
+{% set color_idx = (nombre | length) % 10 %}
+
+
+<div class="row g-4">
+
+  {# ============================================================
+     COLUMNA IZQUIERDA: Hero Card + Acceso Rápido
+     ============================================================ #}
+  <div class="col-lg-4">
+
+    {# ── Hero Card del Perfil ── #}
+    <div class="perfil-hero p-4 mb-4">
+      <div class="d-flex align-items-center gap-3 position-relative" style="z-index:1">
+        <div class="perfil-avatar avatar-color-{{ color_idx }}">
+          {{ iniciales }}
+        </div>
+        <div>
+          <h5 class="mb-1 fw-bold text-white" style="font-size:1.1rem; line-height:1.3">
+            {{ perfil.nombre_completo | e }}
+          </h5>
+          <span class="badge badge-rol
+            {% if perfil.nombre_rol|lower == 'admin' %}bg-warning text-dark
+            {% else %}bg-info text-dark{% endif %}">
+            <i class="bi bi-shield-check me-1"></i>{{ perfil.nombre_rol | e }}
+          </span>
+          <div class="mt-2">
+            <small class="text-white-50">
+              <i class="bi bi-person me-1"></i>@{{ perfil.nombre_usuario | e }}
+            </small>
+          </div>
+          {% if perfil.fecha_creacion %}
+          <div class="mt-1">
+            <small class="text-white-50">
+              <i class="bi bi-calendar3 me-1"></i>
+              Miembro desde
+              {{ perfil.fecha_creacion.strftime('%d %b %Y') if perfil.fecha_creacion else '—' }}
+            </small>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ── Card Acceso Rápido (solo Admin) ── #}
+    {% if current_user.get('nombre_rol', '')|lower == 'admin' %}
+    <div class="card perfil-card">
+      <div class="card-header">
+        <i class="bi bi-lightning-charge me-2 text-warning"></i>Acceso Rápido
+      </div>
+      <div class="card-body p-3">
+        <p class="text-muted small mb-3">
+          Como administrador tienes acceso directo a la configuración global del sistema.
+        </p>
+        <a href="{{ url_for('admin.configuracion_index') }}"
+           class="btn btn-info w-100 d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-sliders"></i>
+          Configuración de la Empresa
+        </a>
+        <a href="{{ url_for('admin.usuarios_index') }}"
+           class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 mt-2">
+          <i class="bi bi-person-gear"></i>
+          Gestión de Usuarios
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>{# /col-lg-4 #}
+
+
+  {# ============================================================
+     COLUMNA DERECHA: Info Personal + Seguridad
+     ============================================================ #}
+  <div class="col-lg-8">
+
+    {# ── Card: Información Personal ── #}
+    <div class="card perfil-card mb-4">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-person-lines-fill me-2 text-primary"></i>Información Personal</span>
+        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-toggle"
+                id="btnEditarPerfil"
+                onclick="toggleEdicionPerfil()">
+          <i class="bi bi-pencil me-1"></i>Editar
+        </button>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST" action="{{ url_for('perfil.actualizar') }}"
+              id="formPerfil" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="row g-3">
+
+            {# Nombre Completo #}
+            <div class="col-md-12">
+              <label class="form-label fw-semibold" for="nombre_completo">
+                <i class="bi bi-person me-1 text-muted"></i>Nombre Completo
+              </label>
+              <input type="text"
+                     class="form-control"
+                     id="nombre_completo"
+                     name="nombre_completo"
+                     value="{{ perfil.nombre_completo | e }}"
+                     maxlength="120"
+                     disabled
+                     required
+                     autocomplete="name">
+              <div class="invalid-feedback">El nombre completo es obligatorio (mín. 2 caracteres).</div>
+            </div>
+
+            {# Nombre de Usuario #}
+            <div class="col-md-12">
+              <label class="form-label fw-semibold" for="nombre_usuario">
+                <i class="bi bi-at me-1 text-muted"></i>Nombre de Usuario (login)
+              </label>
+              <div class="input-group">
+                <span class="input-group-text text-muted">@</span>
+                <input type="text"
+                       class="form-control"
+                       id="nombre_usuario"
+                       name="nombre_usuario"
+                       value="{{ perfil.nombre_usuario | e }}"
+                       maxlength="60"
+                       disabled
+                       required
+                       autocomplete="username">
+              </div>
+              <div class="form-text text-muted">Mínimo 3 caracteres. Se usará para iniciar sesión.</div>
+              <div class="invalid-feedback" id="feedback-username">El nombre de usuario es obligatorio (mín. 3 caracteres).</div>
+            </div>
+
+            {# Rol (solo lectura, nunca editable desde aquí) #}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-shield me-1 text-muted"></i>Rol del Sistema
+              </label>
+              <input type="text"
+                     class="form-control"
+                     value="{{ perfil.nombre_rol | e }}"
+                     disabled
+                     readonly
+                     title="El rol solo puede ser cambiado por un Administrador">
+              <div class="form-text text-muted">Solo modificable por un administrador.</div>
+            </div>
+
+            {# Estado #}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                <i class="bi bi-toggle-on me-1 text-muted"></i>Estado de la Cuenta
+              </label>
+              <input type="text"
+                     class="form-control"
+                     value="{{ 'Activo' if perfil.estado else 'Inactivo' }}"
+                     disabled
+                     readonly>
+            </div>
+
+          </div>{# /row #}
+
+          {# Botones de guardar (ocultos hasta editar) #}
+          <div class="mt-4 d-flex gap-2 perfil-edit-actions" style="display:none!important">
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2"
+                    id="btnGuardarPerfil">
+              <i class="bi bi-check-lg"></i>Guardar Cambios
+            </button>
+            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-2"
+                    onclick="cancelarEdicionPerfil()">
+              <i class="bi bi-x-lg"></i>Cancelar
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>{# /card info personal #}
+
+
+    {# ── Card: Seguridad — Cambiar Contraseña ── #}
+    <div class="card perfil-card">
+      <div class="card-header">
+        <i class="bi bi-shield-lock me-2 text-warning"></i>Seguridad
+      </div>
+      <div class="card-body p-4">
+
+        <p class="text-muted small mb-4">
+          <i class="bi bi-info-circle me-1"></i>
+          Para cambiar tu contraseña, primero debes confirmar la contraseña actual.
+          La nueva contraseña debe tener <strong>mínimo 6 caracteres</strong>.
+        </p>
+
+        <form method="POST" action="{{ url_for('perfil.cambiar_password') }}"
+              id="formPassword" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="row g-3">
+
+            {# Contraseña Actual #}
+            <div class="col-12">
+              <label class="form-label fw-semibold" for="password_actual">
+                <i class="bi bi-lock me-1 text-muted"></i>Contraseña Actual
+              </label>
+              <div class="input-group">
+                <input type="password"
+                       class="form-control"
+                       id="password_actual"
+                       name="password_actual"
+                       placeholder="Ingresa tu contraseña actual"
+                       required
+                       autocomplete="current-password">
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePasswordVisibility('password_actual', this)"
+                        tabindex="-1" title="Mostrar/Ocultar">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback">La contraseña actual es obligatoria.</div>
+            </div>
+
+            {# Nueva Contraseña #}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="nueva_password">
+                <i class="bi bi-key me-1 text-muted"></i>Nueva Contraseña
+              </label>
+              <div class="input-group">
+                <input type="password"
+                       class="form-control"
+                       id="nueva_password"
+                       name="nueva_password"
+                       placeholder="Mínimo 6 caracteres"
+                       minlength="6"
+                       required
+                       autocomplete="new-password"
+                       oninput="evaluarFortaleza(this.value); validarCoincidencia()">
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePasswordVisibility('nueva_password', this)"
+                        tabindex="-1" title="Mostrar/Ocultar">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              {# Barra de fortaleza #}
+              <div class="mt-1 mb-1">
+                <div class="progress" style="height:4px;border-radius:2px;">
+                  <div class="progress-bar password-strength" id="strengthBar"
+                       role="progressbar" style="width:0%"></div>
+                </div>
+              </div>
+              <small class="text-muted" id="strengthText"></small>
+              <div class="invalid-feedback" id="feedback-nueva">Mínimo 6 caracteres requeridos.</div>
+            </div>
+
+            {# Confirmar Nueva Contraseña #}
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="confirmar_password">
+                <i class="bi bi-key-fill me-1 text-muted"></i>Confirmar Contraseña
+              </label>
+              <div class="input-group">
+                <input type="password"
+                       class="form-control"
+                       id="confirmar_password"
+                       name="confirmar_password"
+                       placeholder="Repite la nueva contraseña"
+                       required
+                       autocomplete="new-password"
+                       oninput="validarCoincidencia()">
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePasswordVisibility('confirmar_password', this)"
+                        tabindex="-1" title="Mostrar/Ocultar">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="invalid-feedback" id="feedback-confirmar">Las contraseñas no coinciden.</div>
+            </div>
+
+          </div>{# /row #}
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-warning d-flex align-items-center gap-2"
+                    id="btnCambiarPassword" onclick="return validarFormPassword()">
+              <i class="bi bi-shield-check"></i>Cambiar Contraseña
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>{# /card seguridad #}
+
+  </div>{# /col-lg-8 #}
+
+</div>{# /row #}
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* =============================================================
+   PERFIL: Edición inline de datos personales
+   ============================================================= */
+
+const camposEditables = ['nombre_completo', 'nombre_usuario'];
+let valoresOriginales = {};
+
+function toggleEdicionPerfil() {
+    const btn = document.getElementById('btnEditarPerfil');
+    const actions = document.querySelector('.perfil-edit-actions');
+    const activando = btn.textContent.trim().startsWith('Editar');
+
+    if (activando) {
+        // Guardar valores originales para poder cancelar
+        camposEditables.forEach(id => {
+            const el = document.getElementById(id);
+            valoresOriginales[id] = el.value;
+            el.disabled = false;
+            el.focus && el.focus();
+        });
+        document.getElementById('nombre_completo').focus();
+        actions.style.removeProperty('display');
+        btn.innerHTML = '<i class="bi bi-x me-1"></i>Cancelar';
+        btn.classList.replace('btn-outline-primary', 'btn-outline-secondary');
+    } else {
+        cancelarEdicionPerfil();
+    }
+}
+
+function cancelarEdicionPerfil() {
+    const btn = document.getElementById('btnEditarPerfil');
+    const actions = document.querySelector('.perfil-edit-actions');
+
+    camposEditables.forEach(id => {
+        const el = document.getElementById(id);
+        if (valoresOriginales[id] !== undefined) {
+            el.value = valoresOriginales[id];
+        }
+        el.disabled = true;
+        el.classList.remove('is-invalid', 'is-valid');
+    });
+
+    actions.style.display = 'none';
+    btn.innerHTML = '<i class="bi bi-pencil me-1"></i>Editar';
+    btn.classList.replace('btn-outline-secondary', 'btn-outline-primary');
+}
+
+// Validación del formulario de perfil antes de submit
+document.getElementById('formPerfil').addEventListener('submit', function(e) {
+    let valido = true;
+
+    const nombreCompleto = document.getElementById('nombre_completo');
+    const nombreUsuario  = document.getElementById('nombre_usuario');
+
+    if (!nombreCompleto.value.trim() || nombreCompleto.value.trim().length < 2) {
+        nombreCompleto.classList.add('is-invalid');
+        valido = false;
+    } else {
+        nombreCompleto.classList.remove('is-invalid');
+        nombreCompleto.classList.add('is-valid');
+    }
+
+    if (!nombreUsuario.value.trim() || nombreUsuario.value.trim().length < 3) {
+        nombreUsuario.classList.add('is-invalid');
+        document.getElementById('feedback-username').textContent =
+            'El nombre de usuario debe tener al menos 3 caracteres.';
+        valido = false;
+    } else {
+        nombreUsuario.classList.remove('is-invalid');
+        nombreUsuario.classList.add('is-valid');
+    }
+
+    if (!valido) e.preventDefault();
+});
+
+
+/* =============================================================
+   SEGURIDAD: Fortaleza y validación de contraseña
+   ============================================================= */
+
+function evaluarFortaleza(pwd) {
+    const bar  = document.getElementById('strengthBar');
+    const text = document.getElementById('strengthText');
+
+    if (!pwd) {
+        bar.style.width = '0%';
+        bar.className = 'progress-bar password-strength';
+        text.textContent = '';
+        return;
+    }
+
+    let score = 0;
+    if (pwd.length >= 6)  score++;
+    if (pwd.length >= 10) score++;
+    if (/[A-Z]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+    const config = [
+        { pct: '20%', cls: 'bg-danger',  label: 'Muy débil' },
+        { pct: '40%', cls: 'bg-warning', label: 'Débil' },
+        { pct: '60%', cls: 'bg-info',    label: 'Regular' },
+        { pct: '80%', cls: 'bg-primary', label: 'Buena' },
+        { pct: '100%',cls: 'bg-success', label: 'Muy fuerte' },
+    ];
+
+    const idx = Math.max(0, Math.min(score - 1, 4));
+    bar.style.width   = config[idx].pct;
+    bar.className     = `progress-bar password-strength ${config[idx].cls}`;
+    text.textContent  = config[idx].label;
+    text.className    = config[idx].cls.replace('bg-', 'text-');
+}
+
+function validarCoincidencia() {
+    const nueva     = document.getElementById('nueva_password').value;
+    const confirmar = document.getElementById('confirmar_password');
+    const feedback  = document.getElementById('feedback-confirmar');
+
+    if (!confirmar.value) return;
+
+    if (nueva !== confirmar.value) {
+        confirmar.classList.add('is-invalid');
+        confirmar.classList.remove('is-valid');
+        feedback.textContent = 'Las contraseñas no coinciden.';
+    } else {
+        confirmar.classList.remove('is-invalid');
+        confirmar.classList.add('is-valid');
+    }
+}
+
+function validarFormPassword() {
+    const actual    = document.getElementById('password_actual');
+    const nueva     = document.getElementById('nueva_password');
+    const confirmar = document.getElementById('confirmar_password');
+    let valido = true;
+
+    // Contraseña actual
+    if (!actual.value) {
+        actual.classList.add('is-invalid');
+        valido = false;
+    } else {
+        actual.classList.remove('is-invalid');
+    }
+
+    // Nueva contraseña — mínimo 6 chars
+    if (!nueva.value || nueva.value.length < 6) {
+        nueva.classList.add('is-invalid');
+        document.getElementById('feedback-nueva').textContent =
+            'La nueva contraseña debe tener mínimo 6 caracteres.';
+        valido = false;
+    } else {
+        nueva.classList.remove('is-invalid');
+    }
+
+    // Confirmación
+    if (nueva.value !== confirmar.value) {
+        confirmar.classList.add('is-invalid');
+        document.getElementById('feedback-confirmar').textContent =
+            'Las contraseñas no coinciden.';
+        valido = false;
+    } else if (confirmar.value) {
+        confirmar.classList.remove('is-invalid');
+        confirmar.classList.add('is-valid');
+    }
+
+    return valido;
+}
+
+/* =============================================================
+   UTILIDAD: Mostrar/ocultar contraseña
+   ============================================================= */
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+    }
+}
+</script>
+{% endblock %}

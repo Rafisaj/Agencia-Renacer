@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_icon %}<i class="bi bi-speedometer2 me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Resumen operativo del día &mdash; {{ now.strftime('%d de %B de %Y') if now else '' }}{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-outline-primary btn-sm" id="btn-refresh" onclick="location.reload()" title="Actualizar datos">
+    <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
+</button>
+{% if tiene_rol('Admin', 'Vendedor') %}
+<a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary btn-sm" id="btn-nueva-venta">
+    <i class="bi bi-cart-plus me-1"></i>Nueva Venta
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<!-- ================================================================
+     FILA 1: CARDS DE KPIs (4 métricas principales)
+     ================================================================ -->
+<div class="row g-3 mb-4">
+
+    <!-- Card 1: Ventas del Día -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card metric-card h-100 border-0">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+                <div class="metric-card-icon icon-primary">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div class="flex-grow-1 overflow-hidden">
+                    <p class="metric-label mb-1">Ventas del Día</p>
+                    <h2 class="metric-value mb-0" id="kpi-ventas-monto">
+                        C$ {{ '{:,.2f}'.format(ventas_dia.monto) }}
+                    </h2>
+                    <small class="text-muted">
+                        <i class="bi bi-receipt me-1"></i>
+                        {{ ventas_dia.total }} transacciones
+                    </small>
+                </div>
+                <div class="metric-trend
+                    {% if ventas_dia.variacion >= 0 %}trend-up{% else %}trend-down{% endif %}">
+                    <i class="bi bi-arrow-{% if ventas_dia.variacion >= 0 %}up{% else %}down{% endif %}-right"></i>
+                    {{ ventas_dia.variacion }}%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Clientes Activos -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card metric-card h-100 border-0">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+                <div class="metric-card-icon icon-success">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="metric-label mb-1">Clientes Activos</p>
+                    <h2 class="metric-value mb-0" id="kpi-clientes">{{ clientes_activos }}</h2>
+                    <small class="text-muted">
+                        <i class="bi bi-person-check me-1"></i>Con ruta activa
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Stock Crítico -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card metric-card h-100 border-0">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+                <div class="metric-card-icon {% if stock_critico > 0 %}icon-warning{% else %}icon-success{% endif %}">
+                    <i class="bi bi-exclamation-triangle{% if stock_critico == 0 %}-fill{% endif %}"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="metric-label mb-1">Stock Crítico</p>
+                    <h2 class="metric-value mb-0" id="kpi-stock">{{ stock_critico }}</h2>
+                    <small class="{% if stock_critico > 0 %}text-warning fw-semibold{% else %}text-muted{% endif %}">
+                        <i class="bi bi-box-seam me-1"></i>
+                        {% if stock_critico > 0 %}Productos bajo umbral{% else %}Inventario OK{% endif %}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Envases en Calle -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card metric-card h-100 border-0">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+                <div class="metric-card-icon {% if envases_en_calle > 0 %}icon-danger{% else %}icon-success{% endif %}">
+                    <i class="bi bi-arrow-repeat"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="metric-label mb-1">Envases en Calle</p>
+                    <h2 class="metric-value mb-0" id="kpi-envases">{{ envases_en_calle }}</h2>
+                    <small class="{% if envases_en_calle > 0 %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+                        <i class="bi bi-geo-alt me-1"></i>
+                        Prestados a clientes
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<!-- /CARDS KPIs -->
+
+
+<!-- ================================================================
+     FILA 2: GRÁFICOS (Chart.js)
+     ================================================================ -->
+<div class="row g-3 mb-4">
+
+    <!-- Gráfico de Barras: Ventas de la semana -->
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0 d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-bar-chart-line me-2 text-primary"></i>Ventas de la Semana
+                    </h6>
+                    <small class="text-muted">Últimos 7 días (C$)</small>
+                </div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3">Esta semana</span>
+            </div>
+            <div class="card-body px-4 pb-4">
+                <div style="position:relative; height:220px;">
+                    <canvas id="chartVentasSemana" aria-label="Gráfico de ventas de la semana" role="img"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico Circular: Distribución de envases -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100" style="border-radius:12px;">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-pie-chart me-2 text-primary"></i>Estado de Envases
+                </h6>
+                <small class="text-muted">Distribución actual</small>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center px-4 pb-4">
+                <div style="position:relative; height:200px; width:100%; max-width:280px;">
+                    <canvas id="chartEnvases" aria-label="Gráfico de distribución de envases" role="img"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<!-- /GRÁFICOS -->
+
+
+<!-- ================================================================
+     FILA 3: TABLAS DE RESUMEN
+     ================================================================ -->
+<div class="row g-3">
+
+    <!-- Tabla: Últimas ventas -->
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm" style="border-radius:12px; overflow:hidden;">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-3 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-clock-history me-2 text-primary"></i>Últimas Ventas
+                </h6>
+                {% if tiene_rol('Admin', 'Vendedor') %}
+                <a href="{{ url_for('ventas.index') }}" class="btn btn-outline-primary btn-sm" id="link-ver-todas">
+                    Ver todas <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                {% if ultimas_ventas %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="bg-light">
+                                <th class="px-4 py-3 border-0" style="font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#6c757d;">Factura</th>
+                                <th class="py-3 border-0" style="font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#6c757d;">Cliente</th>
+                                <th class="py-3 border-0" style="font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#6c757d;">Total</th>
+                                <th class="py-3 border-0" style="font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#6c757d;">Método</th>
+                                <th class="py-3 border-0 text-center" style="font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:#6c757d;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for venta in ultimas_ventas %}
+                            <tr>
+                                <td class="px-4 py-3">
+                                    {% if venta.numero_factura %}
+                                    <span class="font-monospace fw-bold text-primary" style="font-size:.82rem;">{{ venta.numero_factura }}</span>
+                                    {% else %}
+                                    <code class="text-primary fw-semibold" style="font-size:.8rem;">#{{ venta.id_movimiento }}</code>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3">
+                                    <span class="fw-semibold text-dark" style="font-size:.85rem;">{{ venta.cliente_nombre or venta.cliente or 'Cliente General' }}</span>
+                                </td>
+                                <td class="py-3">
+                                    <span class="fw-bold text-success">C$ {{ '{:,.2f}'.format((venta.total if venta.total is not none else venta.total_factura) or 0) }}</span>
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge
+                                        {% if (venta.metodo_pago or '').upper() == 'EFECTIVO' %}bg-success-subtle text-success
+                                        {% elif (venta.metodo_pago or '').upper() in ['CREDITO', 'CRÉDITO'] %}bg-warning-subtle text-warning
+                                        {% else %}bg-info-subtle text-info{% endif %}
+                                        rounded-pill px-3" style="font-size:.72rem;">
+                                        {{ venta.metodo_pago or 'N/A' }}
+                                    </span>
+                                </td>
+                                <td class="py-3 text-center">
+                                    {% if tiene_rol('Admin', 'Vendedor') %}
+                                    <a href="{{ url_for('ventas.ver', id_movimiento=venta.id_movimiento) }}"
+                                       class="btn btn-outline-secondary btn-sm" title="Ver detalle de venta">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-receipt fs-1 d-block mb-2 opacity-25"></i>
+                    <p class="mb-0" style="font-size:.85rem;">No hay ventas registradas recientemente.</p>
+                    {% if tiene_rol('Admin', 'Vendedor') %}
+                    <a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary btn-sm mt-3" id="btn-primera-venta">
+                        <i class="bi bi-cart-plus me-1"></i>Registrar primera venta
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel: Productos con stock crítico -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm h-100" style="border-radius:12px; overflow:hidden;">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-3 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-exclamation-triangle me-2 text-warning"></i>Stock Crítico
+                </h6>
+                <span class="badge bg-warning-subtle text-warning rounded-pill px-2" style="font-size:.72rem;">
+                    Umbral: ≤ 5 uds.
+                </span>
+            </div>
+            <div class="card-body px-4 pb-4">
+                {% if productos_criticos %}
+                    {% for p in productos_criticos %}
+                    <div class="d-flex align-items-center justify-content-between py-2
+                                {% if not loop.last %}border-bottom{% endif %}">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="stock-icon rounded-circle d-flex align-items-center justify-content-center
+                                {% if p.stock_bodega <= 2 %}bg-danger-subtle{% else %}bg-warning-subtle{% endif %}"
+                                 style="width:36px;height:36px;flex-shrink:0;">
+                                <i class="bi bi-box-seam
+                                    {% if p.stock_bodega <= 2 %}text-danger{% else %}text-warning{% endif %}
+                                    fs-6"></i>
+                            </div>
+                            <div>
+                                <p class="mb-0 fw-medium" style="font-size:.84rem;">{{ p.nombre }}</p>
+                                <small class="text-muted">{{ p.categoria }}</small>
+                            </div>
+                        </div>
+                        <span class="badge
+                            {% if p.stock_bodega <= 2 %}bg-danger{% elif p.stock_bodega <= 5 %}bg-warning text-dark{% else %}bg-success{% endif %}
+                            rounded-pill px-3">
+                            {{ p.stock_bodega }} uds.
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle fs-2 d-block mb-2 text-success opacity-75"></i>
+                    <p class="mb-0" style="font-size:.85rem;">Todos los productos tienen<br>stock suficiente.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+<!-- /TABLAS -->
+
+{% endblock %}
+
+
+{% block extra_css %}
+<style>
+    /* Variantes de color para métricas */
+    .metric-card-icon {
+        width: 56px; height: 56px;
+        border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+    .icon-primary { background: rgba(13,110,253,.1);  color: #0d6efd; }
+    .icon-success { background: rgba(25,135,84,.1);   color: #198754; }
+    .icon-warning { background: rgba(255,193,7,.15);  color: #b58900; }
+    .icon-danger  { background: rgba(220,53,69,.1);   color: #dc3545; }
+
+    /* Indicador de tendencia */
+    .metric-trend {
+        font-size: .72rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 20px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        align-self: flex-start;
+    }
+    .trend-up   { background: #d1fae5; color: #065f46; }
+    .trend-down { background: #fee2e2; color: #991b1b; }
+</style>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/* ================================================================
+   CHART.JS — Gráfico de Barras: Ventas de la Semana
+   Los datos reales vendrán de la API en Fase 4.
+   ================================================================ */
+(function () {
+    const ctxBar = document.getElementById('chartVentasSemana');
+    if (!ctxBar) return;
+
+    const labels = {{ ventas_semana | map(attribute='dia') | list | tojson }};
+    const data   = {{ ventas_semana | map(attribute='total') | list | tojson }};
+    const fechas = {{ ventas_semana | map(attribute='fecha') | list | tojson }};
+
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Ventas (C$)',
+                data,
+                backgroundColor: 'rgba(13, 110, 253, 0.18)',
+                borderColor:     '#0d6efd',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+                hoverBackgroundColor: 'rgba(13, 110, 253, 0.35)',
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title: function(items) {
+                            if (!items.length) return '';
+                            const idx = items[0].dataIndex;
+                            const dia = labels[idx] || '';
+                            const fecha = fechas[idx] ? ` (${fechas[idx]})` : '';
+                            return `${dia}${fecha}`;
+                        },
+                        label: function(ctx) {
+                            return ` Ventas: C$ ${ctx.parsed.y.toLocaleString('es-NI', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { 
+                    grid: { display: false }, 
+                    ticks: { font: { size: 12, weight: '500' } } 
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(0,0,0,.05)' },
+                    ticks: {
+                        font: { size: 11 },
+                        callback: val => `C$ ${val.toLocaleString('es-NI')}`
+                    }
+                }
+            }
+        }
+    });
+}());
+
+/* ================================================================
+   CHART.JS — Gráfico Circular: Estado de Envases
+   ================================================================ */
+(function () {
+    const ctxPie = document.getElementById('chartEnvases');
+    if (!ctxPie) return;
+
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: ['En Bodega', 'En Calle (prestados)'],
+            datasets: [{
+                data: [{{ envases_en_bodega }}, {{ envases_en_calle }}],
+                backgroundColor: ['#198754', '#dc3545'],
+                borderColor: '#fff',
+                borderWidth: 3,
+                hoverOffset: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 16, font: { size: 12 }, usePointStyle: true }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString('es-NI')} unidades`
+                    }
+                }
+            }
+        }
+    });
+}());
+</script>
+{% endblock %}

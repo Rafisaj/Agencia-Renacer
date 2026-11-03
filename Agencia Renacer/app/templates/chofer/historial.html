@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Rutas — Historial{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --chofer-primary: #0f766e;
+    --chofer-bg:      #f0fdf9;
+    --card-radius:    1rem;
+}
+body { background: var(--chofer-bg) !important; }
+
+/* Cards de ruta en historial */
+.ruta-hist-card {
+    border: none;
+    border-radius: var(--card-radius);
+    background: #fff;
+    box-shadow: 0 2px 16px rgba(15,118,110,.08);
+    transition: transform .15s, box-shadow .15s;
+    overflow: hidden;
+}
+.ruta-hist-card:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(15,118,110,.15); }
+
+.ruta-hist-header {
+    background: linear-gradient(90deg, var(--chofer-primary), #134e4a);
+    padding: .75rem 1.25rem;
+    color: #fff;
+}
+.ruta-hist-body { padding: 1rem 1.25rem; }
+
+.stat-item { text-align: center; }
+.stat-val  { font-size: 1.3rem; font-weight: 800; color: var(--chofer-primary); }
+.stat-lbl  { font-size: .68rem; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+
+.badge-cerrada {
+    background: #dcfce7;
+    color: #166534;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: .25rem .65rem;
+    border-radius: 50rem;
+}
+.badge-activa {
+    background: #fef9c3;
+    color: #854d0e;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: .25rem .65rem;
+    border-radius: 50rem;
+    animation: pulse-yellow 2s infinite;
+}
+@keyframes pulse-yellow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(234,179,8,.4); }
+    50%      { box-shadow: 0 0 0 5px rgba(234,179,8,0); }
+}
+
+/* Empty state */
+.empty-state { text-align: center; padding: 3rem 1rem; color: #94a3b8; }
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-clock-history me-2" style="color:var(--chofer-primary)"></i>{% endblock %}
+{% block page_title %}Mis Rutas{% endblock %}
+{% block page_subtitle %}Historial personal de rutas y entregas realizadas{% endblock %}
+
+{% block content %}
+
+{% if not rutas %}
+<div class="empty-state">
+    <div style="font-size:3.5rem">📋</div>
+    <h5 class="fw-bold mt-3 mb-2">No tienes rutas registradas aún</h5>
+    <p class="mb-4">Cuando completes y cierres tu primera ruta, aparecerá aquí.</p>
+    <a href="{{ url_for('chofer.dashboard') }}"
+       class="btn btn-success btn-lg px-5" id="btn-ir-dashboard">
+        <i class="bi bi-speedometer2 me-2"></i>Ir al Dashboard
+    </a>
+</div>
+
+{% else %}
+{# STATS GLOBALES #}
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="card border-0 bg-white shadow-sm p-3 text-center" style="border-radius:.75rem">
+            <div class="stat-val">{{ rutas|length }}</div>
+            <div class="stat-lbl">Rutas Totales</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card border-0 bg-white shadow-sm p-3 text-center" style="border-radius:.75rem">
+            <div class="stat-val">{{ rutas | sum(attribute='total_entregas') }}</div>
+            <div class="stat-lbl">Entregas</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card border-0 bg-white shadow-sm p-3 text-center" style="border-radius:.75rem">
+            <div class="stat-val" style="font-size:1rem">
+                C${{ '{:,.0f}'.format(rutas | sum(attribute='total_recaudado')) }}
+            </div>
+            <div class="stat-lbl">Recaudado</div>
+        </div>
+    </div>
+</div>
+
+{# LISTA DE RUTAS #}
+<div class="d-flex flex-column gap-3">
+    {% for r in rutas %}
+    <div class="ruta-hist-card" id="ruta-{{ r.id_ruta }}">
+        {# Header de la card #}
+        <div class="ruta-hist-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <div style="font-size:.7rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em">Ruta #{{ r.id_ruta }}</div>
+                <div class="fw-bold" style="font-size:1.05rem">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    {{ r.fecha.strftime('%A %d de %B, %Y') if r.fecha else '—' }}
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                {% if r.estado == 'CERRADA' %}
+                <span class="badge-cerrada"><i class="bi bi-check-circle-fill me-1"></i>Cerrada</span>
+                {% else %}
+                <span class="badge-activa"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Activa</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {# Body: stats y detalles #}
+        <div class="ruta-hist-body">
+            <div class="row g-2 text-center mb-3">
+                <div class="col-3">
+                    <div class="stat-val">{{ r.total_entregas }}</div>
+                    <div class="stat-lbl">Entregas</div>
+                </div>
+                <div class="col-3">
+                    <div class="stat-val" style="font-size:1rem;color:#f59e0b">
+                        C${{ '{:,.0f}'.format(r.total_recaudado or 0) }}
+                    </div>
+                    <div class="stat-lbl">Recaudado</div>
+                </div>
+                <div class="col-3">
+                    <div class="stat-val" style="color:#a855f7">{{ r.total_envases_recogidos }}</div>
+                    <div class="stat-lbl">Envases</div>
+                </div>
+                <div class="col-3">
+                    <div class="stat-val" style="font-size:.9rem;color:#64748b">
+                        {{ r.vehiculo_placa }}
+                    </div>
+                    <div class="stat-lbl">Vehículo</div>
+                </div>
+            </div>
+
+            {# Horario #}
+            <div class="d-flex gap-3 flex-wrap mb-3" style="font-size:.8rem;color:#64748b">
+                <span><i class="bi bi-play-circle me-1 text-success"></i>
+                    Inicio: {{ r.hora_inicio.strftime('%H:%M') if r.hora_inicio else '--:--' }}
+                </span>
+                {% if r.hora_cierre %}
+                <span><i class="bi bi-stop-circle me-1 text-danger"></i>
+                    Cierre: {{ r.hora_cierre.strftime('%H:%M') }}
+                </span>
+                {% endif %}
+            </div>
+
+            {# Botón detalle #}
+            <a href="{{ url_for('chofer.detalle_ruta', id_ruta=r.id_ruta) }}"
+               class="btn btn-outline-primary btn-sm px-4 py-2 fw-semibold"
+               style="border-radius:.65rem;font-size:.82rem"
+               id="btn-detalle-ruta-{{ r.id_ruta }}">
+                <i class="bi bi-eye me-1"></i>Ver Detalle de Entregas
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

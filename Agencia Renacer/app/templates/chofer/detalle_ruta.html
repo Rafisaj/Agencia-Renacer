@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle Ruta #{{ ruta.id_ruta }}{% endblock %}
+
+{% block extra_css %}
+<style>
+:root { --chofer-primary: #0f766e; --card-radius: 1rem; --chofer-bg: #f0fdf9; }
+body { background: var(--chofer-bg) !important; }
+
+.ruta-header-card {
+    background: linear-gradient(135deg, var(--chofer-primary), #134e4a);
+    border-radius: var(--card-radius);
+    color: #fff;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.kpi-inline { text-align: center; }
+.kpi-inline .val { font-size: 1.8rem; font-weight: 900; }
+.kpi-inline .lbl { font-size: .65rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; }
+
+.entrega-row {
+    padding: .85rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.entrega-row:last-child { border-bottom: none; }
+.entrega-seq-sm {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--chofer-primary);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-map me-2" style="color:var(--chofer-primary)"></i>{% endblock %}
+{% block page_title %}Ruta #{{ ruta.id_ruta }}{% endblock %}
+{% block page_subtitle %}
+    {{ ruta.fecha.strftime('%A %d de %B de %Y') if ruta.fecha else '' }}
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('chofer.historial') }}" class="btn btn-outline-secondary" id="btn-volver-hist">
+    <i class="bi bi-arrow-left me-1"></i>Mi Historial
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# HEADER KPI #}
+<div class="ruta-header-card mb-4">
+    <div class="row g-3 text-center">
+        <div class="col-3 kpi-inline">
+            <div class="val">{{ ruta.total_entregas }}</div>
+            <div class="lbl">Entregas</div>
+        </div>
+        <div class="col-3 kpi-inline">
+            <div class="val" style="font-size:1.3rem">C${{ '{:,.0f}'.format(ruta.total_recaudado or 0) }}</div>
+            <div class="lbl">Recaudado</div>
+        </div>
+        <div class="col-3 kpi-inline">
+            <div class="val">{{ ruta.total_envases_recogidos }}</div>
+            <div class="lbl">Envases</div>
+        </div>
+        <div class="col-3 kpi-inline">
+            <div class="val" style="font-size:1.1rem">
+                {% if ruta.hora_inicio and ruta.hora_cierre %}
+                    {% set inicio_min = ruta.hora_inicio.hour * 60 + ruta.hora_inicio.minute %}
+                    {% set cierre_min = ruta.hora_cierre.hour * 60 + ruta.hora_cierre.minute %}
+                    {{ cierre_min - inicio_min }}m
+                {% else %}—{% endif %}
+            </div>
+            <div class="lbl">Duración</div>
+        </div>
+    </div>
+
+    <hr style="border-color:rgba(255,255,255,.2);margin:.75rem 0">
+
+    <div class="d-flex flex-wrap gap-3" style="font-size:.85rem;opacity:.85">
+        <span><i class="bi bi-truck me-1"></i>{{ ruta.vehiculo_placa }} {{ ruta.vehiculo_marca }} {{ ruta.vehiculo_modelo }}</span>
+        <span><i class="bi bi-play-circle me-1"></i>{{ ruta.hora_inicio.strftime('%H:%M') if ruta.hora_inicio else '--:--' }}</span>
+        {% if ruta.hora_cierre %}
+        <span><i class="bi bi-stop-circle me-1"></i>{{ ruta.hora_cierre.strftime('%H:%M') }}</span>
+        {% endif %}
+        <span class="ms-auto badge bg-white text-dark fw-semibold">{{ ruta.estado }}</span>
+    </div>
+</div>
+
+{# LISTA DE ENTREGAS #}
+<div class="card border-0 shadow-sm" style="border-radius:var(--card-radius)">
+    <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0" style="font-size:.82rem;text-transform:uppercase;letter-spacing:.06em">
+            <i class="bi bi-list-check me-2"></i>Entregas Realizadas ({{ entregas|length }})
+        </h6>
+    </div>
+    <div class="card-body p-0">
+        {% if entregas %}
+            {% for e in entregas %}
+            <div class="entrega-row">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="entrega-seq-sm">{{ loop.index }}</div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:.92rem">{{ e.cliente_nombre }}</div>
+                        <div class="text-muted" style="font-size:.78rem">
+                            <i class="bi bi-geo-alt me-1"></i>{{ e.cliente_direccion or 'Sin dirección' }}
+                        </div>
+                        <div style="font-size:.73rem;color:#94a3b8">
+                            <i class="bi bi-clock me-1"></i>
+                            {{ e.fecha_hora.strftime('%H:%M') if e.fecha_hora else '' }}
+                        </div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold" style="color:var(--chofer-primary);font-size:1rem">
+                        C${{ '{:,.2f}'.format(e.monto_cobrado or 0) }}
+                    </div>
+                    <a href="{{ url_for('ventas.ver', id_movimiento=e.id_movimiento) }}"
+                       class="btn btn-sm btn-outline-secondary mt-1" style="font-size:.7rem;padding:.2rem .55rem"
+                       target="_blank">
+                        <i class="bi bi-receipt"></i> Comprobante
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+
+            {# Total #}
+            <div class="entrega-row" style="background:#f8fafc">
+                <div class="fw-bold text-dark">TOTAL DEL DÍA</div>
+                <div class="fw-bold fs-5" style="color:var(--chofer-primary)">
+                    C${{ '{:,.2f}'.format(ruta.total_recaudado or 0) }}
+                </div>
+            </div>
+
+        {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+                Sin entregas en esta ruta
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

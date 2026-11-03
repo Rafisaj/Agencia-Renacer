@@ -1,0 +1,494 @@
+{% extends "base.html" %}
+
+{% block title %}Reporte de Ventas y Facturación Fiscal{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ==========================================================================
+   ESTILOS DE PANTALLA
+   ========================================================================== */
+.print-only { display: none !important; }
+
+#tablaReporteVentas { font-size: 0.90rem; }
+#tablaReporteVentas th { font-weight: 600; letter-spacing: 0.02em; }
+
+/* ==========================================================================
+   ESTILOS DE IMPRESIÓN — Reporte fiscal formal, legible y profesional.
+   Permite varias hojas si hay muchas transacciones (el encabezado de la
+   tabla se repite en cada página).
+   ========================================================================== */
+@media print {
+    @page {
+        size: letter landscape;
+        margin: 14mm 13mm;
+    }
+
+    html, body {
+        background: #ffffff !important;
+        color: #1a2332 !important;
+        font-family: 'Segoe UI', Calibri, Arial, sans-serif !important;
+        font-size: 10pt !important;
+        line-height: 1.4 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Ocultar todo el cromo de la aplicación web */
+    #sidebar, .sidebar, #topNavbar, .navbar-top, .page-header, .breadcrumb,
+    nav[aria-label="breadcrumb"], .app-footer, footer, #toastContainer,
+    .toast-container, #flashMessages, .no-print, .d-print-none, .btn, .modal,
+    #btn-refresh,
+    .dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_paginate,
+    .dt-length, .dt-search, .dt-info, .dt-paging {
+        display: none !important;
+    }
+
+    /* Expandir contenedores a ancho completo, sin bordes ni sombras */
+    .main-wrapper, #mainWrapper, .main-content, #mainContent,
+    .container-fluid, .row, .col-12, .card, .card-body, .card-header,
+    .table-responsive, .dataTables_wrapper, .print-sheet-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+    }
+    .row { --bs-gutter-x: 0 !important; --bs-gutter-y: 0 !important; }
+
+    .print-only { display: block !important; }
+
+    /* ---- ENCABEZADO INSTITUCIONAL ---- */
+    .print-header {
+        border-bottom: 2.5px solid #1e3a5f !important;
+        padding-bottom: 12px !important;
+        margin-bottom: 16px !important;
+    }
+    .print-header-brand { display: flex !important; align-items: center !important; gap: 16px !important; }
+    .print-header-brand img { width: 68px !important; height: 68px !important; object-fit: contain !important; }
+    .print-company-name {
+        font-size: 18pt !important;
+        font-weight: 800 !important;
+        color: #1e3a5f !important;
+        line-height: 1.1 !important;
+        margin: 0 !important;
+    }
+    .print-company-sub { font-size: 9.5pt !important; color: #475569 !important; font-weight: 600 !important; }
+    .print-company-meta { font-size: 8pt !important; color: #64748b !important; line-height: 1.55 !important; margin-top: 4px !important; }
+    .print-company-meta strong { color: #334155 !important; }
+
+    .print-meta-table { font-size: 8pt !important; border-collapse: collapse !important; min-width: 68mm !important; }
+    .print-meta-table td { padding: 3.5px 9px !important; border: 1px solid #cbd5e1 !important; }
+    .print-meta-table td.rotulo { background: #f1f5f9 !important; font-weight: 700 !important; color: #475569 !important; white-space: nowrap !important; }
+    .print-meta-table td.valor-doc { color: #1e3a5f !important; font-weight: 700 !important; }
+
+    .print-title-band { text-align: center !important; margin-top: 10px !important; }
+    .print-title {
+        font-size: 14.5pt !important;
+        font-weight: 800 !important;
+        color: #1e3a5f !important;
+        text-transform: uppercase !important;
+        letter-spacing: .04em !important;
+        margin: 0 0 3px !important;
+    }
+    .print-subtitle { font-size: 9pt !important; color: #64748b !important; font-weight: 500 !important; }
+
+    /* ---- TARJETAS DE RESUMEN ---- */
+    .print-kpis-container { display: flex !important; gap: 14px !important; margin-bottom: 18px !important; }
+    .print-kpi-card {
+        flex: 1 !important;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        border-top: 3.5px solid #1e3a5f !important;
+        padding: 10px 14px !important;
+        border-radius: 4px !important;
+    }
+    .print-kpi-label { font-size: 7.5pt !important; font-weight: 700 !important; text-transform: uppercase !important; color: #64748b !important; letter-spacing: .05em !important; }
+    .print-kpi-value { font-size: 16pt !important; font-weight: 800 !important; color: #1e3a5f !important; line-height: 1.2 !important; margin: 3px 0 2px !important; }
+    .print-kpi-hint { font-size: 7pt !important; color: #94a3b8 !important; }
+
+    /* ---- TABLA CONTABLE ---- */
+    table#tablaReporteVentas {
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        font-size: 9pt !important;
+        margin-bottom: 16px !important;
+    }
+    table#tablaReporteVentas thead { display: table-header-group !important; }
+    table#tablaReporteVentas thead th {
+        background: #1e3a5f !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        font-size: 8.5pt !important;
+        text-transform: uppercase !important;
+        letter-spacing: .02em !important;
+        padding: 8px 6px !important;
+        border: 1px solid #16304d !important;
+        word-break: break-word !important;
+    }
+    /* Ocultar las flechas de ordenamiento de DataTables al imprimir */
+    table#tablaReporteVentas thead th .dt-column-order,
+    table#tablaReporteVentas thead th.dt-orderable-asc,
+    table#tablaReporteVentas thead th.dt-orderable-desc { background-image: none !important; }
+    table#tablaReporteVentas thead th .dt-column-order { display: none !important; }
+    table#tablaReporteVentas tbody tr { page-break-inside: avoid !important; }
+    table#tablaReporteVentas tbody td {
+        padding: 6.5px 6px !important;
+        border: 1px solid #e2e8f0 !important;
+        vertical-align: middle !important;
+        word-break: break-word !important;
+    }
+    table#tablaReporteVentas tbody tr:nth-child(even) td { background: #f8fafc !important; }
+    table#tablaReporteVentas tfoot { display: table-footer-group !important; }
+    table#tablaReporteVentas tfoot td {
+        font-weight: 800 !important;
+        font-size: 9.5pt !important;
+        padding: 9px 6px !important;
+        border-top: 2px solid #1e3a5f !important;
+        border-bottom: 3px double #1e3a5f !important;
+        background: #eef2f7 !important;
+        color: #1e3a5f !important;
+    }
+    .print-status-emitida { color: #15803d !important; font-weight: 700 !important; text-transform: uppercase !important; font-size: 8pt !important; }
+    .print-status-anulada { color: #b91c1c !important; font-weight: 700 !important; text-transform: uppercase !important; font-size: 8pt !important; text-decoration: line-through !important; }
+
+    /* ---- PIE Y FIRMAS ---- */
+    .print-footer { page-break-inside: avoid !important; margin-top: 26px !important; }
+    .print-signature-line { border-top: 1px solid #334155 !important; width: 82% !important; margin: 34px auto 4px !important; }
+    .print-sign-name { font-size: 9pt !important; font-weight: 700 !important; color: #1a2332 !important; }
+    .print-sign-role { font-size: 7.5pt !important; color: #64748b !important; }
+    .print-sello {
+        border: 1px dashed #94a3b8 !important;
+        border-radius: 6px !important;
+        padding: 10px 4px !important;
+        color: #64748b !important;
+        font-size: 7.5pt !important;
+    }
+    .print-legal {
+        margin-top: 12px !important;
+        padding-top: 6px !important;
+        border-top: 1px dashed #cbd5e1 !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        font-size: 7.2pt !important;
+        color: #94a3b8 !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-receipt me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Reporte de Ventas y Facturación{% endblock %}
+{% block page_subtitle %}Consolidado fiscal DGI, subtotales, IVA 15% y método de pago{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('reportes.index') }}">Reportes</a></li>
+<li class="breadcrumb-item active" aria-current="page">Ventas del Período</li>
+{% endblock %}
+
+{% block page_actions %}
+<button onclick="window.print()" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm px-3" id="btn-imprimir-reporte">
+    <i class="bi bi-printer-fill"></i> Imprimir Reporte Formal
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="print-sheet-wrapper">
+<div class="row g-4">
+
+    <!-- ====================================================================
+         ENCABEZADO OFICIAL (Solo al imprimir / exportar a PDF)
+         ==================================================================== -->
+    <div class="col-12 print-header print-only">
+        <div class="d-flex justify-content-between align-items-start">
+            <div class="print-header-brand">
+                <img src="{{ empresa.logo_path if empresa and empresa.logo_path else url_for('static', filename='img/logo-circulo.png') }}" alt="Logo">
+                <div>
+                    <h3 class="print-company-name">{{ empresa.razon_social or 'Agencia Renacer, S.A.' }}</h3>
+                    <div class="print-company-sub">{{ empresa.nombre_comercial or 'Agencia Renacer' }} &bull; Distribución y Control de Envases Retornables</div>
+                    <div class="print-company-meta">
+                        <strong>RUC:</strong> {{ empresa.ruc or 'J0310000000001' }} &nbsp;|&nbsp;
+                        <strong>Autorización DGI:</strong> N° 2026-99881 &nbsp;|&nbsp;
+                        <strong>Tel:</strong> {{ empresa.telefono or '+505 2222-0000' }}<br>
+                        <strong>Dirección Matriz:</strong> {{ empresa.direccion_matriz or 'Managua, Nicaragua' }}
+                    </div>
+                </div>
+            </div>
+
+            <table class="print-meta-table">
+                <tr>
+                    <td class="rotulo">DOCUMENTO</td>
+                    <td class="valor-doc">REPORTE FISCAL DE VENTAS</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">PERÍODO AUDITADO</td>
+                    <td class="font-monospace">{{ fecha_inicio }} &nbsp;al&nbsp; {{ fecha_fin }}</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">FECHA DE EMISIÓN</td>
+                    <td>{{ ahora.strftime('%d/%m/%Y %I:%M %p') if ahora else '' }}</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">GENERADO POR</td>
+                    <td>{{ current_user.get('nombre_completo', current_user.get('nombre_usuario', 'Administrador')) }}</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">MONEDA</td>
+                    <td>Córdobas (C$ - NIO)</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="print-title-band">
+            <h5 class="print-title">Informe Consolidado de Ventas y Facturación Fiscal</h5>
+            <div class="print-subtitle">Resumen de comprobantes fiscales emitidos, subtotales gravables e Impuesto al Valor Agregado (IVA 15%)</div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         FILTROS (Solo pantalla)
+         ==================================================================== -->
+    <div class="col-12 no-print">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-3">
+                <form method="GET" action="{{ url_for('reportes.ventas_dia') }}" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="fecha_inicio" class="form-label small fw-semibold text-secondary">Fecha Desde</label>
+                        <input type="date" class="form-control form-control-sm" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="fecha_fin" class="form-label small fw-semibold text-secondary">Fecha Hasta</label>
+                        <input type="date" class="form-control form-control-sm" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin }}">
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-funnel me-1"></i>Consultar Período
+                        </button>
+                        <a href="{{ url_for('reportes.ventas_dia') }}" class="btn btn-sm btn-outline-secondary" title="Limpiar Filtro">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         KPIS EN PANTALLA (ocultos al imprimir)
+         ==================================================================== -->
+    <div class="col-12 col-sm-6 col-lg-3 d-print-none">
+        <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Total Facturado</small>
+                <h4 class="fw-bold mb-0 text-primary">C$ {{ "%.2f"|format(reporte.total_facturado) }}</h4>
+                <small class="text-muted">Total bruto con IVA</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3 d-print-none">
+        <div class="card border-0 shadow-sm border-start border-success border-4 h-100">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Subtotal Gravable</small>
+                <h4 class="fw-bold mb-0 text-success">C$ {{ "%.2f"|format(reporte.total_subtotal) }}</h4>
+                <small class="text-muted">Base imponible DGI</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3 d-print-none">
+        <div class="card border-0 shadow-sm border-start border-info border-4 h-100">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">IVA 15% DGI</small>
+                <h4 class="fw-bold mb-0 text-dark">C$ {{ "%.2f"|format(reporte.total_iva) }}</h4>
+                <small class="text-muted">Impuesto recolectado</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3 d-print-none">
+        <div class="card border-0 shadow-sm border-start border-warning border-4 h-100">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Transacciones</small>
+                <h4 class="fw-bold mb-0 text-dark">{{ reporte.total_transacciones }} <small class="fs-6 text-muted">({{ reporte.total_anuladas }} anuladas)</small></h4>
+                <small class="text-muted">Comprobantes emitidos</small>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         RESUMEN EJECUTIVO (Solo al imprimir)
+         ==================================================================== -->
+    <div class="col-12 print-only">
+        <div class="print-kpis-container">
+            <div class="print-kpi-card" style="border-top-color:#1e3a5f !important;">
+                <div class="print-kpi-label">Total facturado bruto</div>
+                <div class="print-kpi-value">C$ {{ "%.2f"|format(reporte.total_facturado) }}</div>
+                <div class="print-kpi-hint">Monto final facturado con IVA 15%</div>
+            </div>
+            <div class="print-kpi-card" style="border-top-color:#16a34a !important;">
+                <div class="print-kpi-label">Subtotal gravable</div>
+                <div class="print-kpi-value" style="color:#15803d !important;">C$ {{ "%.2f"|format(reporte.total_subtotal) }}</div>
+                <div class="print-kpi-hint">Base imponible gravada</div>
+            </div>
+            <div class="print-kpi-card" style="border-top-color:#0284c7 !important;">
+                <div class="print-kpi-label">IVA 15% recaudado</div>
+                <div class="print-kpi-value" style="color:#0369a1 !important;">C$ {{ "%.2f"|format(reporte.total_iva) }}</div>
+                <div class="print-kpi-hint">Impuesto fiscal trasladado DGI</div>
+            </div>
+            <div class="print-kpi-card" style="border-top-color:#d97706 !important;">
+                <div class="print-kpi-label">Total comprobantes</div>
+                <div class="print-kpi-value" style="color:#b45309 !important;">{{ reporte.total_transacciones }} <span style="font-size: 9pt; font-weight: 600;">emitidos</span></div>
+                <div class="print-kpi-hint">{{ reporte.total_transacciones - reporte.total_anuladas }} válidos / {{ reporte.total_anuladas }} anulados</div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         TABLA DE TRANSACCIONES
+         ==================================================================== -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center no-print">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-table me-2"></i>Detalle de Transacciones
+                </h6>
+                <span class="badge bg-light text-dark border">{{ reporte.filas|length }} registros</span>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaReporteVentas">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th style="width: 10%;" class="text-center">Fecha</th>
+                                <th style="width: 12%;">N° Factura</th>
+                                <th style="width: 22%;">Cliente</th>
+                                <th style="width: 14%;">RUC / Cédula</th>
+                                <th style="width: 10%;" class="text-center">Método</th>
+                                <th style="width: 10%;" class="text-end">Subtotal (C$)</th>
+                                <th style="width: 9%;" class="text-end">IVA (C$)</th>
+                                <th style="width: 11%;" class="text-end">Total (C$)</th>
+                                <th style="width: 7%;" class="text-center">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for r in reporte.filas %}
+                            <tr class="{% if r.estado == 'ANULADA' %}table-light opacity-75{% endif %}">
+                                <td class="text-center font-monospace">{{ r.fecha.strftime('%d/%m/%Y') if r.fecha else '-' }}</td>
+                                <td class="font-monospace fw-bold text-primary">{{ r.numero_factura }}</td>
+                                <td class="fw-semibold text-dark">{{ r.cliente }}</td>
+                                <td class="font-monospace text-muted">{{ r.ruc_cedula or '-' }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border d-print-none px-2 py-1">{{ r.metodo_pago }}</span>
+                                    <span class="print-only text-center fw-semibold">{{ r.metodo_pago }}</span>
+                                </td>
+                                <td class="text-end text-muted font-monospace">C$ {{ "%.2f"|format(r.subtotal) }}</td>
+                                <td class="text-end text-muted font-monospace">C$ {{ "%.2f"|format(r.iva_monto) }}</td>
+                                <td class="text-end fw-bold text-success font-monospace">C$ {{ "%.2f"|format(r.total) }}</td>
+                                <td class="text-center">
+                                    {% if r.estado == 'ANULADA' %}
+                                    <span class="badge bg-danger d-print-none">Anulada</span>
+                                    <span class="print-only print-status-anulada">ANULADA</span>
+                                    {% else %}
+                                    <span class="badge bg-success d-print-none">Emitida</span>
+                                    <span class="print-only print-status-emitida">EMITIDA</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    No hay ventas registradas en el período seleccionado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if reporte.filas %}
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold text-uppercase" style="letter-spacing: .04em;">
+                                    Totales consolidados (emitidas):
+                                </td>
+                                <td class="text-end fw-bold font-monospace">C$ {{ "%.2f"|format(reporte.total_subtotal) }}</td>
+                                <td class="text-end fw-bold font-monospace">C$ {{ "%.2f"|format(reporte.total_iva) }}</td>
+                                <td class="text-end fw-bold font-monospace text-success fs-6">C$ {{ "%.2f"|format(reporte.total_facturado) }}</td>
+                                <td class="text-center fw-bold small">{{ reporte.total_transacciones - reporte.total_anuladas }} emit.</td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         PIE Y FIRMAS (Solo al imprimir)
+         ==================================================================== -->
+    <div class="col-12 print-footer print-only">
+        <div class="row align-items-end text-dark">
+            <div class="col-5 text-center">
+                <div class="print-signature-line"></div>
+                <div class="print-sign-name">{{ current_user.get('nombre_completo', 'Administrador del Sistema') }}</div>
+                <div class="print-sign-role">Responsable de Facturación / Administración</div>
+                <div class="print-sign-role">Firma y Sello</div>
+            </div>
+            <div class="col-2 text-center">
+                <div class="print-sello">
+                    <i class="bi bi-shield-check d-block fs-5"></i>
+                    Control Fiscal<br>Agencia Renacer
+                </div>
+            </div>
+            <div class="col-5 text-center">
+                <div class="print-signature-line"></div>
+                <div class="print-sign-name">Gerencia General / Auditoría Financiera</div>
+                <div class="print-sign-role">Revisado y Autorizado</div>
+                <div class="print-sign-role">Firma y Sello</div>
+            </div>
+        </div>
+
+        <div class="print-legal">
+            <div><strong>Agencia Renacer</strong> — Sistema de Control de Distribución y Envases Retornables</div>
+            <div>Documento interno para efectos tributarios y contables • DGI Nicaragua</div>
+            <div>Generado el {{ ahora.strftime('%d/%m/%Y a las %I:%M %p') if ahora else '' }}</div>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Al imprimir, expandir DataTables para que salgan TODAS las transacciones
+    window.addEventListener('beforeprint', function () {
+        if (typeof $ !== 'undefined' && $.fn.DataTable && $.fn.DataTable.isDataTable('#tablaReporteVentas')) {
+            const table = $('#tablaReporteVentas').DataTable();
+            window._prevPageLen = table.page.len();
+            table.page.len(-1).draw();
+        }
+    });
+    // Al cerrar el diálogo de impresión, restaurar la paginación web
+    window.addEventListener('afterprint', function () {
+        if (typeof $ !== 'undefined' && $.fn.DataTable && $.fn.DataTable.isDataTable('#tablaReporteVentas')) {
+            const table = $('#tablaReporteVentas').DataTable();
+            if (typeof window._prevPageLen !== 'undefined') {
+                table.page.len(window._prevPageLen).draw();
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

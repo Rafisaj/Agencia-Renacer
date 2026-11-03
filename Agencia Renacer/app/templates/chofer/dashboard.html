@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Dashboard — Chofer{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ============================================================
+   DASHBOARD CHOFER — Mobile-First, táctil, alto contraste
+   ============================================================ */
+
+/* Variables de paleta del chofer */
+:root {
+    --chofer-primary:   #0f766e;   /* teal-700 */
+    --chofer-accent:    #14b8a6;   /* teal-400 */
+    --chofer-warning:   #f59e0b;   /* amber-500 */
+    --chofer-danger:    #ef4444;   /* red-500  */
+    --chofer-success:   #22c55e;   /* green-500 */
+    --chofer-bg:        #f0fdf9;   /* teal-50  */
+    --card-radius:      1rem;
+    --shadow-card:      0 4px 24px rgba(15, 118, 110, .12);
+}
+
+body { background: var(--chofer-bg) !important; }
+
+/* Header de bienvenida */
+.chofer-hero {
+    background: linear-gradient(135deg, var(--chofer-primary) 0%, #134e4a 100%);
+    border-radius: var(--card-radius);
+    padding: 1.5rem;
+    color: #fff;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+.chofer-hero::after {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.07);
+}
+.chofer-hero .hero-date {
+    font-size: .78rem;
+    opacity: .75;
+    letter-spacing: .04em;
+}
+.chofer-hero .hero-name {
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* KPI Cards */
+.kpi-card {
+    border: none;
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-card);
+    transition: transform .18s ease, box-shadow .18s ease;
+    overflow: hidden;
+    background: #fff;
+    min-height: 130px;
+}
+.kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(15,118,110,.18); }
+
+.kpi-icon-wrap {
+    width: 54px; height: 54px;
+    border-radius: .75rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+.kpi-value { font-size: 1.9rem; font-weight: 800; line-height: 1; color: #1e293b; }
+.kpi-label { font-size: .72rem; color: #64748b; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+
+/* Vehículo card */
+.vehiculo-card {
+    border: none;
+    border-radius: var(--card-radius);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    border-left: 5px solid var(--chofer-primary);
+}
+
+/* Botón de acción principal — GIGANTE para táctil */
+.btn-accion-principal {
+    min-height: 64px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    border-radius: .9rem;
+    letter-spacing: .02em;
+    width: 100%;
+    transition: transform .15s, box-shadow .15s;
+}
+.btn-accion-principal:active { transform: scale(.97); }
+
+/* Resumen semana */
+.semana-item {
+    text-align: center;
+    padding: .75rem;
+    border-radius: .75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+.semana-val { font-size: 1.4rem; font-weight: 800; color: var(--chofer-primary); }
+.semana-lbl { font-size: .68rem; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Ruta activa badge */
+.badge-ruta-activa {
+    background: var(--chofer-success);
+    color: #fff;
+    padding: .3rem .75rem;
+    border-radius: 50rem;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    animation: pulse-green 2s infinite;
+}
+@keyframes pulse-green {
+    0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.5); }
+    50%      { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+}
+
+/* Responsive: en móvil ocultar sidebar → más espacio */
+@media (max-width: 767px) {
+    .kpi-value { font-size: 1.5rem; }
+    .btn-accion-principal { min-height: 72px; font-size: 1.2rem; }
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-speedometer2 me-2" style="color:var(--chofer-primary)"></i>{% endblock %}
+{% block page_title %}Mi Dashboard{% endblock %}
+{% block page_subtitle %}Tu resumen personal de trabajo — {{ fecha_hoy }}{% endblock %}
+
+{% block content %}
+
+{# ── HERO BIENVENIDA ── #}
+<div class="chofer-hero mb-4">
+    <div class="hero-date mb-1">
+        <i class="bi bi-calendar3 me-1"></i>{{ fecha_hoy }}
+    </div>
+    <div class="hero-name">¡Buenos días, {{ current_user.get('nombre_completo', 'Chofer') }}!</div>
+    <div class="mt-2 d-flex align-items-center gap-2" style="font-size:.88rem;opacity:.85">
+        {% if ruta_activa %}
+            <span class="badge-ruta-activa"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Ruta Activa</span>
+            <span>Iniciada a las {{ ruta_activa.hora_inicio.strftime('%H:%M') if ruta_activa.hora_inicio else '--:--' }}</span>
+        {% else %}
+            <span class="badge bg-warning text-dark fw-semibold px-3 py-1" style="border-radius:50rem">
+                <i class="bi bi-exclamation-circle me-1"></i>Sin ruta activa hoy
+            </span>
+        {% endif %}
+    </div>
+</div>
+
+{# ── KPI CARDS ── #}
+<div class="row g-3 mb-4">
+
+    {# Vehículo #}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card card h-100 p-3 d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-center gap-3 mb-2">
+                <div class="kpi-icon-wrap" style="background:#eff6ff">
+                    <i class="bi bi-truck text-primary"></i>
+                </div>
+                <div>
+                    <div class="kpi-label">Vehículo</div>
+                    {% if vehiculo %}
+                    <div class="kpi-value" style="font-size:1.1rem">{{ vehiculo.vehiculo_placa }}</div>
+                    <small class="text-muted" style="font-size:.72rem">{{ vehiculo.vehiculo_marca }} {{ vehiculo.vehiculo_modelo }}</small>
+                    {% else %}
+                    <div class="kpi-value" style="font-size:1rem;color:#94a3b8">—</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Entregas Hoy #}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card card h-100 p-3">
+            <div class="kpi-icon-wrap mb-2" style="background:#f0fdf4">
+                <i class="bi bi-box-seam" style="color:var(--chofer-success)"></i>
+            </div>
+            <div class="kpi-value">{{ metricas_hoy.get('entregas_hoy', 0) }}</div>
+            <div class="kpi-label mt-1">Entregas Hoy</div>
+        </div>
+    </div>
+
+    {# Recaudado #}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card card h-100 p-3">
+            <div class="kpi-icon-wrap mb-2" style="background:#fffbeb">
+                <i class="bi bi-cash-stack" style="color:var(--chofer-warning)"></i>
+            </div>
+            <div class="kpi-value" style="font-size:1.4rem">
+                C${{ '{:,.0f}'.format(metricas_hoy.get('recaudado_hoy', 0)) }}
+            </div>
+            <div class="kpi-label mt-1">Recaudado</div>
+        </div>
+    </div>
+
+    {# Envases Recogidos #}
+    <div class="col-6 col-md-3">
+        <div class="kpi-card card h-100 p-3">
+            <div class="kpi-icon-wrap mb-2" style="background:#fdf4ff">
+                <i class="bi bi-arrow-repeat" style="color:#a855f7"></i>
+            </div>
+            <div class="kpi-value">{{ metricas_hoy.get('envases_hoy', 0) }}</div>
+            <div class="kpi-label mt-1">Envases Rec.</div>
+        </div>
+    </div>
+
+</div>
+
+{# ── BOTÓN PRINCIPAL DE ACCIÓN ── #}
+<div class="row mb-4">
+    <div class="col-12 col-md-8 mx-auto">
+        {% if ruta_activa %}
+        {# Ruta activa: opciones de trabajo #}
+        <div class="d-grid gap-3">
+            <a href="{{ url_for('chofer.nueva_entrega') }}"
+               class="btn btn-success btn-accion-principal"
+               id="btn-nueva-entrega">
+                <i class="bi bi-plus-circle-fill me-2"></i>Registrar Nueva Entrega
+            </a>
+            <div class="row g-2">
+                <div class="col-6">
+                    <a href="{{ url_for('chofer.mi_ruta') }}"
+                       class="btn btn-outline-primary btn-lg w-100 py-3 fw-semibold"
+                       style="border-radius:.9rem" id="btn-ver-ruta">
+                        <i class="bi bi-map me-1"></i>Ver Ruta
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="{{ url_for('chofer.cierre_ruta') }}"
+                       class="btn btn-warning btn-lg w-100 py-3 fw-semibold text-dark"
+                       style="border-radius:.9rem" id="btn-cierre-ruta">
+                        <i class="bi bi-flag-fill me-1"></i>Cerrar Ruta
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        {# Sin ruta activa: mostrar formulario de inicio #}
+        <div class="card border-0 shadow-sm" style="border-radius:var(--card-radius)">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-1"><i class="bi bi-play-circle-fill text-success me-2"></i>Iniciar Ruta del Día</h5>
+                <p class="text-muted mb-3" style="font-size:.9rem">Selecciona tu vehículo para comenzar a trabajar.</p>
+                <form action="{{ url_for('chofer.iniciar_ruta') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="id_vehiculo_inicio">Vehículo Asignado</label>
+                        <select class="form-select form-select-lg" name="id_vehiculo"
+                                id="id_vehiculo_inicio" required>
+                            <option value="">— Selecciona tu vehículo —</option>
+                            {% if vehiculo %}
+                            <option value="{{ vehiculo.id_vehiculo }}" selected>
+                                {{ vehiculo.vehiculo_placa }} — {{ vehiculo.vehiculo_marca }} {{ vehiculo.vehiculo_modelo }}
+                            </option>
+                            {% endif %}
+                            {# La lista completa se cargará via JS si es necesario #}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-accion-principal" id="btn-iniciar-ruta">
+                        <i class="bi bi-play-fill me-2"></i>Iniciar Ruta Ahora
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{# ── RESUMEN DE LA SEMANA ── #}
+{% if resumen_semana %}
+<div class="card border-0 shadow-sm mb-3" style="border-radius:var(--card-radius)">
+    <div class="card-body p-3">
+        <h6 class="fw-bold text-muted mb-3" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.08em">
+            <i class="bi bi-calendar-week me-1"></i>Últimos 7 días
+        </h6>
+        <div class="row g-2">
+            <div class="col-3">
+                <div class="semana-item">
+                    <div class="semana-val">{{ resumen_semana.get('rutas_semana', 0) }}</div>
+                    <div class="semana-lbl">Rutas</div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="semana-item">
+                    <div class="semana-val">{{ resumen_semana.get('entregas_semana', 0) }}</div>
+                    <div class="semana-lbl">Entregas</div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="semana-item">
+                    <div class="semana-val" style="font-size:1.1rem">
+                        C${{ '{:,.0f}'.format(resumen_semana.get('recaudado_semana', 0)) }}
+                    </div>
+                    <div class="semana-lbl">Recaudado</div>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="semana-item">
+                    <div class="semana-val">{{ resumen_semana.get('envases_semana', 0) }}</div>
+                    <div class="semana-lbl">Envases</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Cargar vehículos disponibles si el select está vacío */
+document.addEventListener('DOMContentLoaded', function () {
+    const sel = document.getElementById('id_vehiculo_inicio');
+    if (sel && sel.options.length <= 1) {
+        fetch('/chofer/api/vehiculos')
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    data.data.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.id_vehiculo;
+                        opt.textContent = `${v.placa} — ${v.marca} ${v.modelo}`;
+                        sel.appendChild(opt);
+                    });
+                }
+            })
+            .catch(() => {});  // silencioso si falla
+    }
+});
+</script>
+{% endblock %}

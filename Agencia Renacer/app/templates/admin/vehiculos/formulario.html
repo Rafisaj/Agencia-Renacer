@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'nuevo' %}Nuevo Vehículo{% else %}Editar Vehículo — {{ vehiculo.placa }}{% endif %} — Administración{% endblock %}
+
+{% block page_icon %}<i class="bi bi-truck text-primary me-2"></i>{% endblock %}
+{% block page_title %}{% if modo == 'nuevo' %}Registrar Nuevo Vehículo{% else %}Editar Vehículo: {{ vehiculo.placa }}{% endif %}{% endblock %}
+{% block page_subtitle %}
+    {% if modo == 'nuevo' %}
+        Agregue una nueva unidad de reparto al catálogo para asignación en ventas y choferes
+    {% else %}
+        Actualice los datos técnicos, capacidad de carga o estado operativo de la unidad
+    {% endif %}
+{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios_index') }}">Administración</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('admin.vehiculos_index') }}">Vehículos</a></li>
+<li class="breadcrumb-item active" aria-current="page">{% if modo == 'nuevo' %}Nuevo{% else %}Editar{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-7">
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-{% if modo == 'nuevo' %}plus-circle-fill{% else %}pencil-square{% endif %}"></i>
+                    <span>{% if modo == 'nuevo' %}Ficha de Registro de Unidad{% else %}Modificar Datos de la Unidad{% endif %}</span>
+                </h6>
+                <a href="{{ url_for('admin.vehiculos_index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i>Regresar
+                </a>
+            </div>
+
+            <form method="POST"
+                  action="{% if modo == 'nuevo' %}{{ url_for('admin.vehiculo_nuevo') }}{% else %}{{ url_for('admin.vehiculo_editar', id_vehiculo=vehiculo.id_vehiculo) }}{% endif %}"
+                  class="needs-validation" novalidate id="formVehiculo">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="card-body p-4">
+                    <div class="row g-3">
+
+                        <!-- Placa de Circulación -->
+                        <div class="col-12 col-md-6">
+                            <label for="placa" class="form-label fw-semibold">
+                                Placa de Circulación <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-card-heading"></i></span>
+                                <input type="text"
+                                       class="form-control form-control-lg text-uppercase font-monospace fw-bold"
+                                       id="placa"
+                                       name="placa"
+                                       value="{{ vehiculo.placa if vehiculo else '' }}"
+                                       placeholder="Ej: M-234567"
+                                       required
+                                       minlength="4"
+                                       maxlength="20"
+                                       autocomplete="off"
+                                       style="letter-spacing: .08em;">
+                                <div class="invalid-feedback">La placa es requerida (mínimo 4 caracteres).</div>
+                            </div>
+                            <small class="text-muted" style="font-size: .75rem;">Formato estándar nacional (ej: M-123456, LE-45678, CH-98765).</small>
+                        </div>
+
+                        <!-- Estado Inicial / Actual -->
+                        <div class="col-12 col-md-6">
+                            <label for="estado" class="form-label fw-semibold">
+                                Estado Operativo <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select form-select-lg" id="estado" name="estado" required>
+                                <option value="DISPONIBLE" {% if not vehiculo or vehiculo.estado == 'DISPONIBLE' %}selected{% endif %}>
+                                    🟢 DISPONIBLE (Apto para ventas y rutas)
+                                </option>
+                                <option value="EN_RUTA" {% if vehiculo and vehiculo.estado == 'EN_RUTA' %}selected{% endif %}>
+                                    🔵 EN RUTA (En distribución actualmente)
+                                </option>
+                                <option value="MANTENIMIENTO" {% if vehiculo and vehiculo.estado == 'MANTENIMIENTO' %}selected{% endif %}>
+                                    🟡 MANTENIMIENTO (En taller o reparación)
+                                </option>
+                                <option value="INACTIVO" {% if vehiculo and vehiculo.estado == 'INACTIVO' %}selected{% endif %}>
+                                    ⚪ INACTIVO (Fuera de servicio)
+                                </option>
+                            </select>
+                            <small class="text-muted" style="font-size: .75rem;">Determina si aparecerá para ser seleccionado en nuevas rutas.</small>
+                        </div>
+
+                        <!-- Marca -->
+                        <div class="col-12 col-md-6">
+                            <label for="marca" class="form-label fw-semibold">
+                                Marca del Vehículo <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="marca"
+                                   name="marca"
+                                   list="marcasSugeridas"
+                                   value="{{ vehiculo.marca if vehiculo else '' }}"
+                                   placeholder="Ej: Isuzu, Toyota, Hino..."
+                                   required
+                                   autocomplete="off">
+                            <datalist id="marcasSugeridas">
+                                <option value="Isuzu">
+                                <option value="Toyota">
+                                <option value="Hino">
+                                <option value="Mitsubishi">
+                                <option value="Hyundai">
+                                <option value="Kia">
+                                <option value="Nissan">
+                                <option value="Freightliner">
+                                <option value="Mercedes-Benz">
+                            </datalist>
+                            <div class="invalid-feedback">Indique la marca del vehículo.</div>
+                        </div>
+
+                        <!-- Modelo / Tipo -->
+                        <div class="col-12 col-md-6">
+                            <label for="modelo" class="form-label fw-semibold">
+                                Modelo / Tipo de Unidad <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="modelo"
+                                   name="modelo"
+                                   value="{{ vehiculo.modelo if vehiculo else '' }}"
+                                   placeholder="Ej: Forward 500 (Camión 6T), Canter, Hilux..."
+                                   required
+                                   autocomplete="off">
+                            <div class="invalid-feedback">Indique el modelo o descripción del vehículo.</div>
+                        </div>
+
+                        <!-- Capacidad de Carga -->
+                        <div class="col-12">
+                            <label for="capacidad_cajas" class="form-label fw-semibold">
+                                Capacidad de Carga (Cajas / Cajillas de Gaseosa) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-box-seam"></i></span>
+                                <input type="number"
+                                       class="form-control fw-bold fs-4 text-primary"
+                                       id="capacidad_cajas"
+                                       name="capacidad_cajas"
+                                       value="{{ vehiculo.capacidad_cajas if vehiculo else '100' }}"
+                                       min="1"
+                                       max="10000"
+                                       step="1"
+                                       required>
+                                <span class="input-group-text bg-light text-dark fw-semibold">cajas máx.</span>
+                                <div class="invalid-feedback">La capacidad debe ser un número entero mayor a 0.</div>
+                            </div>
+                            <small class="text-muted" style="font-size: .75rem;">
+                                Utilizado por los choferes y despachadores para no sobrecargar el camión durante la carga matutina.
+                            </small>
+                        </div>
+
+                        <!-- ── Previsualización en Vivo de la Unidad ── -->
+                        <div class="col-12 mt-3">
+                            <div class="p-3 rounded border bg-light">
+                                <small class="text-muted text-uppercase fw-bold d-block mb-2" style="font-size: .7rem;">
+                                    <i class="bi bi-eye me-1"></i>Previsualización en selectores de Ventas y Choferes:
+                                </small>
+                                <div class="p-2 bg-white rounded border d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="px-2 py-1 bg-dark text-white rounded font-monospace small fw-bold" id="prevPlaca">
+                                            {{ vehiculo.placa if vehiculo else 'M-000000' }}
+                                        </div>
+                                        <div>
+                                            <span class="fw-bold text-dark" id="prevVehiculo">
+                                                {{ vehiculo.marca if vehiculo else 'Marca' }} {{ vehiculo.modelo if vehiculo else 'Modelo' }}
+                                            </span>
+                                            <small class="text-muted d-block" id="prevCapacidad">
+                                                Capacidad: {{ vehiculo.capacidad_cajas if vehiculo else '100' }} cajas
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill" id="prevBadgeEstado">
+                                        Disponible
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light px-4 py-3 d-flex justify-content-between align-items-center">
+                    <a href="{{ url_for('admin.vehiculos_index') }}" class="btn btn-outline-secondary rounded-pill px-3">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" id="btnGuardarVehiculo">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        <span>{% if modo == 'nuevo' %}Guardar y Registrar Unidad{% else %}Guardar Cambios{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+
+    const inputPlaca = document.getElementById('placa');
+    const inputMarca = document.getElementById('marca');
+    const inputModelo = document.getElementById('modelo');
+    const inputCapacidad = document.getElementById('capacidad_cajas');
+    const selectEstado = document.getElementById('estado');
+
+    const prevPlaca = document.getElementById('prevPlaca');
+    const prevVehiculo = document.getElementById('prevVehiculo');
+    const prevCapacidad = document.getElementById('prevCapacidad');
+    const prevBadgeEstado = document.getElementById('prevBadgeEstado');
+
+    function actualizarPreview() {
+        const placa = (inputPlaca.value || '').trim().toUpperCase() || 'M-000000';
+        const marca = (inputMarca.value || '').trim() || 'Marca';
+        const modelo = (inputModelo.value || '').trim() || 'Modelo';
+        const cap = parseInt(inputCapacidad.value, 10) || 0;
+        const estado = selectEstado.value;
+
+        prevPlaca.textContent = placa;
+        prevVehiculo.textContent = `${marca} ${modelo}`;
+        prevCapacidad.textContent = `Capacidad: ${cap} cajas`;
+
+        if (estado === 'DISPONIBLE') {
+            prevBadgeEstado.className = 'badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill';
+            prevBadgeEstado.textContent = 'Disponible';
+        } else if (estado === 'EN_RUTA') {
+            prevBadgeEstado.className = 'badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill';
+            prevBadgeEstado.textContent = 'En Ruta';
+        } else if (estado === 'MANTENIMIENTO') {
+            prevBadgeEstado.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1 rounded-pill';
+            prevBadgeEstado.textContent = 'Mantenimiento';
+        } else {
+            prevBadgeEstado.className = 'badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill';
+            prevBadgeEstado.textContent = 'Inactivo';
+        }
+    }
+
+    if (inputPlaca) inputPlaca.addEventListener('input', () => {
+        inputPlaca.value = inputPlaca.value.toUpperCase();
+        actualizarPreview();
+    });
+    if (inputMarca) inputMarca.addEventListener('input', actualizarPreview);
+    if (inputModelo) inputModelo.addEventListener('input', actualizarPreview);
+    if (inputCapacidad) inputCapacidad.addEventListener('input', actualizarPreview);
+    if (selectEstado) selectEstado.addEventListener('change', actualizarPreview);
+
+    // Validación Bootstrap
+    const form = document.getElementById('formVehiculo');
+    form.addEventListener('submit', event => {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+
+    actualizarPreview();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Factura #{{ factura.numero_factura }}{% endblock %}
+
+{% block page_icon %}<i class="bi bi-receipt-cutoff me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Factura #{{ factura.numero_factura }}{% endblock %}
+{% block page_subtitle %}Comprobante fiscal emitido el {{ factura.fecha_emision.strftime('%d/%m/%Y a las %H:%M') if factura.fecha_emision else '' }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('facturas.index') }}">Facturas</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ factura.numero_factura }}</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2">
+    <a href="{{ url_for('facturas.imprimir', id_factura=factura.id_factura) }}" target="_blank" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+        <i class="bi bi-printer-fill"></i>
+        <span>Imprimir Factura</span>
+    </a>
+    {% if not factura.esta_anulada and tiene_rol('Admin') %}
+    <button type="button" class="btn btn-outline-danger d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalAnularFactura">
+        <i class="bi bi-x-circle-fill"></i>
+        <span>Anular Factura</span>
+    </button>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <div class="col-12 col-xl-10">
+        
+        {% if factura.esta_anulada %}
+        <div class="alert alert-danger d-flex align-items-center mb-4 shadow-sm border-0">
+            <i class="bi bi-exclamation-octagon-fill fs-3 me-3"></i>
+            <div>
+                <h5 class="alert-heading mb-1 fw-bold">FACTURA ANULADA FISCALMENTE</h5>
+                <p class="mb-0 small">Este comprobante carece de validez tributaria. {{ factura.observaciones or '' }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <!-- Encabezado de la Factura -->
+                <div class="row pb-4 mb-4 border-bottom align-items-center">
+                    <div class="col-md-7">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img src="{{ empresa.logo_path if empresa and empresa.logo_path else url_for('static', filename='img/logo-circulo.png') }}" alt="Logo" style="width:64px;height:64px;object-fit:contain;">
+                            <div>
+                                <h4 class="fw-bold mb-0 text-dark">{{ empresa.razon_social }}</h4>
+                                <small class="text-muted fw-semibold">{{ empresa.nombre_comercial }}</small>
+                            </div>
+                        </div>
+                        <div class="small text-muted">
+                            <div><strong>RUC:</strong> {{ empresa.ruc }}</div>
+                            <div><strong>Dirección:</strong> {{ empresa.direccion_matriz }}</div>
+                            <div><strong>Teléfono:</strong> {{ empresa.telefono }} | <strong>Email:</strong> {{ empresa.email }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                        <div class="p-3 bg-light rounded border border-primary border-2 d-inline-block text-center text-md-end w-100">
+                            <span class="badge bg-primary text-uppercase px-2 py-1 mb-1">Factura Comercial DGI</span>
+                            <h3 class="fw-bold text-dark font-monospace mb-0">{{ factura.numero_factura }}</h3>
+                            <div class="small text-muted mt-1">
+                                Fecha: {{ factura.fecha_emision.strftime('%d/%m/%Y %H:%M') if factura.fecha_emision else '' }}
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge {% if factura.esta_anulada %}bg-danger{% else %}bg-success{% endif %}">
+                                    {{ factura.estado }}
+                                </span>
+                                <span class="badge bg-light text-dark border ms-1">
+                                    PAGO: {{ factura.metodo_pago|upper }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Datos del Cliente y Despacho -->
+                <div class="row mb-4 p-3 bg-light rounded mx-0 border">
+                    <div class="col-md-6">
+                        <small class="text-uppercase fw-bold text-muted" style="font-size: .75rem;">Facturado a:</small>
+                        <h6 class="fw-bold text-dark mb-1">{{ factura.cliente_nombre }}</h6>
+                        <div class="small text-muted"><strong>RUC / Cédula:</strong> <span class="font-monospace text-dark">{{ factura.cliente_ruc }}</span></div>
+                        <div class="small text-muted"><strong>Contacto:</strong> {{ factura.cliente_contacto or '-' }}</div>
+                        <div class="small text-muted"><strong>Teléfono:</strong> {{ factura.cliente_telefono or '-' }}</div>
+                    </div>
+                    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                        <small class="text-uppercase fw-bold text-muted" style="font-size: .75rem;">Detalles de la Entrega:</small>
+                        <div class="small text-muted"><strong>Dirección:</strong> {{ factura.cliente_direccion or 'Entrega en local' }}</div>
+                        <div class="small text-muted"><strong>Vendedor:</strong> {{ factura.usuario_nombre }}</div>
+                        {% if factura.vehiculo_placa %}
+                        <div class="small text-muted"><strong>Vehículo:</strong> {{ factura.vehiculo_marca }} {{ factura.vehiculo_modelo }} ({{ factura.vehiculo_placa }})</div>
+                        {% endif %}
+                        <div class="small text-muted"><strong>Movimiento Origen:</strong> #{{ factura.id_movimiento }}</div>
+                    </div>
+                </div>
+
+                <!-- Tabla de Productos Facturados -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th style="width: 70px;" class="text-center">Cant.</th>
+                                <th>Descripción del Producto</th>
+                                <th style="width: 140px;" class="text-center">Operación</th>
+                                <th style="width: 130px;" class="text-end">Precio Unit. (C$)</th>
+                                <th style="width: 140px;" class="text-end">Subtotal (C$)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for d in detalles %}
+                            <tr>
+                                <td class="text-center fw-bold">{{ d.cantidad }}</td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ d.producto_nombre }}</div>
+                                    <small class="text-muted font-monospace">{{ d.producto_codigo }}</small>
+                                </td>
+                                <td class="text-center">
+                                    {% if d.tipo_operacion == 'ENTREGA' %}
+                                    <span class="badge bg-light text-dark border">Entrega</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-success border">Devolución</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-muted">
+                                    {% if d.precio_unitario > 0 %}
+                                    C$ {{ "%.2f"|format(d.precio_unitario) }}
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold text-dark">
+                                    {% if d.subtotal > 0 %}
+                                    C$ {{ "%.2f"|format(d.subtotal) }}
+                                    {% else %}
+                                    <span class="text-muted fst-italic">Préstamo / Depósito</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Resumen de Totales y Liquidación -->
+                <div class="row align-items-center mb-4">
+                    <div class="col-md-7">
+                        <div class="p-3 bg-light rounded border small">
+                            <strong class="text-secondary d-block mb-1">CLÁUSULA DE ENVASES RETORNABLES:</strong>
+                            <p class="text-muted mb-0" style="font-size: .8rem;">
+                                Los envases entregados en calidad de préstamo son propiedad exclusiva de <strong>{{ empresa.nombre_comercial }}</strong>. No constituyen venta ni generan débito fiscal.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-5 mt-3 mt-md-0">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span class="text-muted">Subtotal Gravable:</span>
+                                <strong class="text-dark">C$ {{ "%.2f"|format(factura.subtotal) }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span class="text-muted">IVA (15% DGI):</span>
+                                <strong class="text-dark">C$ {{ "%.2f"|format(factura.iva_monto) }}</strong>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between fs-5">
+                                <span class="fw-bold text-dark">TOTAL FACTURA:</span>
+                                <strong class="text-success">C$ {{ "%.2f"|format(factura.total) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Anulación de Factura -->
+{% if not factura.esta_anulada %}
+<div class="modal fade" id="modalAnularFactura" tabindex="-1" aria-labelledby="modalAnularFacturaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="modalAnularFacturaLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Anular Factura Fiscal
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="POST" action="{{ url_for('facturas.anular', id_factura=factura.id_factura) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <p>¿Estás seguro de que deseas anular la factura fiscal <strong>#{{ factura.numero_factura }}</strong>?</p>
+                    <div class="mb-3">
+                        <label for="motivoAnulacion" class="form-label fw-semibold small">Motivo de Anulación <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="motivoAnulacion" name="motivo" rows="3" placeholder="Ej: Error en nombre de cliente, devolución total, etc." required minlength="5"></textarea>
+                    </div>
+                    <small class="text-muted d-block">
+                        <i class="bi bi-info-circle me-1"></i>La factura quedará registrada como ANULADA para auditoría tributaria ante la DGI.
+                    </small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Confirmar Anulación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

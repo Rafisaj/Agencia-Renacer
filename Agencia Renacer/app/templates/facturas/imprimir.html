@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+    <title>Factura Fiscal - {{ factura.numero_factura }}</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <style>
+        @page {
+            size: letter portrait;
+            margin: 15mm;
+        }
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 13px;
+        }
+        .invoice-container {
+            max-width: 800px;
+            margin: 25px auto;
+            padding: 35px;
+            background: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .invoice-header-title {
+            letter-spacing: 0.05em;
+            color: #1e3a8a;
+        }
+        .table-invoice th {
+            background-color: #f8fafc !important;
+            color: #334155;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.04em;
+        }
+        .border-dashed {
+            border-style: dashed !important;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-size: 12px;
+            }
+            .invoice-container {
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container my-3">
+    <!-- Barra Superior de Control (Oculta al Imprimir) -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print mx-auto" style="max-width: 800px;">
+        <button onclick="window.close()" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+            <i class="bi bi-x-circle"></i> Cerrar Ventana
+        </button>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm px-3">
+                <i class="bi bi-printer-fill"></i> Imprimir Comprobante (Ctrl + P)
+            </button>
+        </div>
+    </div>
+
+    <!-- Hoja de Factura Oficial -->
+    <div class="invoice-container border">
+        
+        {% if factura.esta_anulada %}
+        <div class="alert alert-danger text-center fw-bold py-2 mb-3 border-2 text-uppercase font-monospace" style="letter-spacing: .15em;">
+            *** COMPROBANTE ANULADO FISCALMENTE - SIN VALOR TRIBUTARIO ***
+        </div>
+        {% endif %}
+
+        <!-- Encabezado Emisor -->
+        <div class="row pb-3 mb-3 border-bottom align-items-center">
+            <div class="col-7">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <img src="{{ empresa.logo_path if empresa and empresa.logo_path else url_for('static', filename='img/logo-circulo.png') }}" alt="Logo" style="width:64px;height:64px;object-fit:contain;">
+                    <div>
+                        <h4 class="fw-bold mb-0 text-dark">{{ empresa.razon_social }}</h4>
+                        <div class="text-muted fw-semibold" style="font-size: .85rem;">{{ empresa.nombre_comercial }}</div>
+                    </div>
+                </div>
+                <div class="text-secondary mt-2" style="font-size: .82rem; line-height: 1.4;">
+                    <div><strong>RUC:</strong> <span class="font-monospace text-dark fw-bold">{{ empresa.ruc }}</span> | <strong>DGI:</strong> Autorización N° 2026-99881</div>
+                    <div><strong>Dirección Matriz:</strong> {{ empresa.direccion_matriz }}</div>
+                    <div><strong>Teléfono:</strong> {{ empresa.telefono }} | <strong>Email:</strong> {{ empresa.email }}</div>
+                    <div><strong>Giro Comercial:</strong> {{ empresa.actividad_economica }}</div>
+                </div>
+            </div>
+            <div class="col-5 text-end">
+                <div class="border border-2 border-primary rounded p-3 bg-light d-inline-block text-center w-100">
+                    <span class="text-uppercase fw-bold text-primary small d-block" style="letter-spacing: .08em;">Factura Fiscal DGI</span>
+                    <h3 class="fw-bold text-dark font-monospace mb-1">{{ factura.numero_factura }}</h3>
+                    <div class="text-muted small">
+                        <strong>Fecha Emisión:</strong> {{ factura.fecha_emision.strftime('%d/%m/%Y %H:%M') if factura.fecha_emision else '' }}
+                    </div>
+                    <div class="mt-1">
+                        <span class="badge {% if factura.esta_anulada %}bg-danger{% else %}bg-dark{% endif %} text-uppercase px-2" style="font-size: .75rem;">
+                            Condición: {{ factura.metodo_pago|upper }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ficha de Datos del Cliente -->
+        <div class="row mb-3 p-2 bg-light rounded mx-0 border" style="font-size: .85rem;">
+            <div class="col-7">
+                <small class="text-uppercase fw-bold text-muted d-block mb-1" style="font-size: .7rem;">Cliente / Razón Social:</small>
+                <div class="fw-bold text-dark fs-6">{{ factura.cliente_nombre }}</div>
+                <div class="text-secondary"><strong>RUC / Cédula:</strong> <span class="font-monospace text-dark fw-bold">{{ factura.cliente_ruc }}</span></div>
+                <div class="text-secondary"><strong>Contacto:</strong> {{ factura.cliente_contacto or 'N/A' }}</div>
+            </div>
+            <div class="col-5 text-end">
+                <small class="text-uppercase fw-bold text-muted d-block mb-1" style="font-size: .7rem;">Logística y Reparto:</small>
+                <div class="text-secondary"><strong>Dirección:</strong> {{ factura.cliente_direccion or 'Entrega en local' }}</div>
+                <div class="text-secondary"><strong>Teléfono:</strong> {{ factura.cliente_telefono or '-' }}</div>
+                <div class="text-secondary"><strong>Vendedor:</strong> {{ factura.usuario_nombre }}</div>
+                {% if factura.vehiculo_placa %}
+                <div class="text-secondary"><strong>Vehículo:</strong> {{ factura.vehiculo_marca }} ({{ factura.vehiculo_placa }})</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tabla de Artículos Facturados -->
+        <table class="table table-bordered table-invoice align-middle mb-3">
+            <thead>
+                <tr>
+                    <th style="width: 55px;" class="text-center">Cant.</th>
+                    <th style="width: 90px;">Código</th>
+                    <th>Descripción del Producto</th>
+                    <th style="width: 100px;" class="text-center">Operación</th>
+                    <th style="width: 110px;" class="text-end">Precio Unit.</th>
+                    <th style="width: 120px;" class="text-end">Subtotal (C$)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td class="text-center fw-bold">{{ d.cantidad }}</td>
+                    <td class="font-monospace text-muted small">{{ d.producto_codigo }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ d.producto_nombre }}</div>
+                        <small class="text-muted">{{ d.categoria_nombre }}</small>
+                    </td>
+                    <td class="text-center">
+                        {% if d.tipo_operacion == 'ENTREGA' %}
+                        <span class="badge bg-light text-dark border">Entrega</span>
+                        {% else %}
+                        <span class="badge bg-light text-success border">Devolución</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-muted">
+                        {% if d.precio_unitario > 0 %}
+                        C$ {{ "%.2f"|format(d.precio_unitario) }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold text-dark">
+                        {% if d.subtotal > 0 %}
+                        C$ {{ "%.2f"|format(d.subtotal) }}
+                        {% else %}
+                        <span class="text-muted fst-italic">Préstamo Activo</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Resumen de Totales y Disposiciones DGI -->
+        <div class="row align-items-center mb-4">
+            <div class="col-7">
+                <div class="p-2 bg-light rounded border text-secondary" style="font-size: .78rem; line-height: 1.35;">
+                    <div class="fw-bold text-dark mb-1">POLÍTICA DE ENVASES RETORNABLES:</div>
+                    <p class="mb-0">
+                        Los envases vacíos entregados se conceden en calidad de <strong>depósito / comodato</strong> y siguen siendo propiedad de la distribuidora. Deben reintegrarse al momento de la siguiente entrega de producto.
+                    </p>
+                </div>
+            </div>
+            <div class="col-5">
+                <table class="table table-sm table-borderless text-end mb-0" style="font-size: .88rem;">
+                    <tr>
+                        <td class="text-muted">Subtotal Gravable:</td>
+                        <td class="fw-bold text-dark">C$ {{ "%.2f"|format(factura.subtotal) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">IVA (15% Ley DGI):</td>
+                        <td class="fw-bold text-dark">C$ {{ "%.2f"|format(factura.iva_monto) }}</td>
+                    </tr>
+                    <tr class="border-top border-dark">
+                        <td class="fw-bold fs-6 text-dark py-1">TOTAL FACTURA:</td>
+                        <td class="fw-bold fs-5 text-dark font-monospace py-1">C$ {{ "%.2f"|format(factura.total) }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Firmas de Conformidad -->
+        <div class="row pt-4 mt-5 border-top text-center" style="font-size: .8rem;">
+            <div class="col-6">
+                <div class="border-top border-dark mx-auto pt-1" style="width: 220px;">
+                    <strong>Entregado Conforme</strong><br>
+                    <small class="text-muted">Distribución Agencia Renacer</small>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="border-top border-dark mx-auto pt-1" style="width: 220px;">
+                    <strong>Recibido Conforme</strong><br>
+                    <small class="text-muted">{{ factura.cliente_nombre }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pie Fiscal -->
+        <div class="text-center mt-4 text-muted font-monospace border-top pt-2" style="font-size: .72rem;">
+            Régimen General DGI | Impreso por Sistema Web Agencia Renacer | ¡Gracias por su preferencia comercial!
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

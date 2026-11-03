@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Categorías{% endblock %}
+
+{% block page_icon %}<i class="bi bi-tags-fill me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Gestión de Categorías{% endblock %}
+{% block page_subtitle %}Administración del catálogo de categorías y clasificación de envases retornables{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('productos.index') }}">Productos</a></li>
+<li class="breadcrumb-item active" aria-current="page">Categorías</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2">
+    <a href="{{ url_for('productos.index') }}" class="btn btn-outline-secondary d-flex align-items-center gap-2 shadow-sm">
+        <i class="bi bi-box-seam"></i>
+        <span>Ver Productos</span>
+    </a>
+    <button type="button" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalNuevaCategoria">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span>Nueva Categoría</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- Banner de Guía Informativa de Envases -->
+    <div class="col-12">
+        <div class="alert alert-info border-0 shadow-sm d-flex align-items-start gap-3 py-3 px-4 mb-0" role="alert">
+            <i class="bi bi-info-circle-fill fs-4 text-primary mt-1"></i>
+            <div>
+                <h6 class="alert-heading fw-bold mb-1">Control Automatizado de Envases y Cajas</h6>
+                <p class="mb-0 small text-secondary">
+                    Para que el sistema clasifique automáticamente un producto como <strong>envase retornable o caja</strong> (activando el control de garantías, préstamos en facturas y recolección en rutas de choferes), incluye la palabra <code>Envase</code> o <code>Retornable</code> en el nombre de la categoría (ejemplo: <em>Envases Vidrio 1L</em>, <em>Envase Plástico</em>, <em>Cajas Retornables</em>).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Resumen KPI -->
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-primary bg-opacity-10 text-primary p-3 d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                    <i class="bi bi-tags fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted small text-uppercase mb-1 fw-semibold">Total Categorías</h6>
+                    <h3 class="mb-0 fw-bold">{{ categorias|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-info bg-opacity-10 text-info p-3 d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                    <i class="bi bi-arrow-repeat fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted small text-uppercase mb-1 fw-semibold">Categorías de Envases</h6>
+                    <h3 class="mb-0 fw-bold">
+                        {% set total_envases = namespace(count=0) %}
+                        {% for cat in categorias %}
+                            {% if 'envase' in cat.nombre|lower or 'retornable' in cat.nombre|lower %}
+                                {% set total_envases.count = total_envases.count + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                        {{ total_envases.count }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success p-3 d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                    <i class="bi bi-boxes fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted small text-uppercase mb-1 fw-semibold">Productos Registrados</h6>
+                    <h3 class="mb-0 fw-bold">
+                        {% set total_prods = namespace(count=0) %}
+                        {% for cat in categorias %}
+                            {% set total_prods.count = total_prods.count + cat.total_productos %}
+                        {% endfor %}
+                        {{ total_prods.count }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Categorías -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-list-ul me-2"></i>Listado de Categorías
+                </h6>
+                <span class="badge bg-light text-secondary border">{{ categorias|length }} registros</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary text-uppercase small" style="font-size: 0.78rem;">
+                            <tr>
+                                <th class="ps-4" style="width: 80px;">ID</th>
+                                <th>Nombre de la Categoría</th>
+                                <th>Clasificación del Sistema</th>
+                                <th class="text-center" style="width: 170px;">Productos Asociados</th>
+                                <th class="text-end pe-4" style="width: 150px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categorias %}
+                            {% set es_envase = 'envase' in cat.nombre|lower or 'retornable' in cat.nombre|lower %}
+                            <tr>
+                                <td class="ps-4 text-muted fw-semibold">#{{ cat.id_categoria }}</td>
+                                <td>
+                                    <span class="fw-bold text-dark fs-6">{{ cat.nombre }}</span>
+                                </td>
+                                <td>
+                                    {% if es_envase %}
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle d-inline-flex align-items-center gap-1 px-2 py-1">
+                                        <i class="bi bi-arrow-repeat"></i> Control de Envase / Retornable
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle d-inline-flex align-items-center gap-1 px-2 py-1">
+                                        <i class="bi bi-box"></i> Producto Regular
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if cat.total_productos > 0 %}
+                                    <a href="{{ url_for('productos.index', categoria=cat.id_categoria) }}" class="badge bg-primary text-decoration-none px-3 py-2" title="Ver productos de esta categoría">
+                                        <i class="bi bi-boxes me-1"></i> {{ cat.total_productos }} producto(s)
+                                    </a>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted border px-3 py-2">
+                                        0 productos
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" 
+                                                class="btn btn-outline-secondary btn-editar-categoria" 
+                                                data-id="{{ cat.id_categoria }}" 
+                                                data-nombre="{{ cat.nombre }}"
+                                                title="Editar nombre de categoría">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        
+                                        {% if cat.total_productos == 0 %}
+                                        <button type="button" 
+                                                class="btn btn-outline-danger btn-eliminar-categoria" 
+                                                data-id="{{ cat.id_categoria }}" 
+                                                data-nombre="{{ cat.nombre }}"
+                                                title="Eliminar categoría">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        {% else %}
+                                        <button type="button" 
+                                                class="btn btn-outline-secondary opacity-50" 
+                                                disabled 
+                                                data-bs-toggle="tooltip" 
+                                                data-bs-placement="left" 
+                                                title="No se puede eliminar porque tiene {{ cat.total_productos }} producto(s) vinculado(s).">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-tags display-4 d-block mb-3 text-secondary opacity-50"></i>
+                                    <h6>No hay categorías registradas</h6>
+                                    <p class="small text-secondary mb-3">Crea la primera categoría para clasificar tus productos y envases.</p>
+                                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevaCategoria">
+                                        <i class="bi bi-plus-circle me-1"></i> Crear Categoría
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: NUEVA CATEGORÍA -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalNuevaCategoria" tabindex="-1" aria-labelledby="modalNuevaCategoriaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form action="{{ url_for('productos.crear_categoria') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header bg-light border-bottom">
+                    <h5 class="modal-title fw-bold text-primary" id="modalNuevaCategoriaLabel">
+                        <i class="bi bi-plus-circle-fill me-2"></i>Nueva Categoría
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <label for="inputNuevoNombre" class="form-label fw-semibold">
+                            Nombre de la Categoría <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-tag"></i></span>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="inputNuevoNombre" 
+                                   name="nombre" 
+                                   placeholder="Ej: Envases Vidrio 1L, Cerveza Retornable, Refresco"
+                                   maxlength="50"
+                                   required 
+                                   autofocus>
+                        </div>
+                        <div class="form-text mt-2 small">
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            <strong>Tip:</strong> Si es para envases retornables o cajas/cajillas, incluye la palabra <code>Envase</code> o <code>Retornable</code> en el nombre.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i> Guardar Categoría
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: EDITAR CATEGORÍA -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-labelledby="modalEditarCategoriaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formEditarCategoria" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header bg-light border-bottom">
+                    <h5 class="modal-title fw-bold text-primary" id="modalEditarCategoriaLabel">
+                        <i class="bi bi-pencil-square me-2"></i>Editar Categoría
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <input type="hidden" id="editIdCategoria">
+                    <div class="mb-3">
+                        <label for="inputEditNombre" class="form-label fw-semibold">
+                            Nombre de la Categoría <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-tag"></i></span>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="inputEditNombre" 
+                                   name="nombre" 
+                                   maxlength="50"
+                                   required>
+                        </div>
+                        <div class="form-text mt-2 small">
+                            Al modificar el nombre, todos los productos asociados se mantendrán bajo esta categoría.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-save me-1"></i> Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: ELIMINAR CATEGORÍA -->
+<!-- ========================================================================= -->
+<div class="modal fade" id="modalEliminarCategoria" tabindex="-1" aria-labelledby="modalEliminarCategoriaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formEliminarCategoria" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold" id="modalEliminarCategoriaLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Eliminar Categoría
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body py-4 text-center">
+                    <p class="fs-6 mb-2">¿Estás seguro de que deseas eliminar permanentemente la categoría?</p>
+                    <h5 class="fw-bold text-danger mb-3" id="nombreCategoriaEliminar"></h5>
+                    <p class="text-muted small mb-0">Esta acción no se puede deshacer.</p>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-trash me-1"></i> Sí, Eliminar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Inicializar tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Manejo de Modal Editar
+    const modalEditar = new bootstrap.Modal(document.getElementById('modalEditarCategoria'));
+    const formEditar = document.getElementById('formEditarCategoria');
+    const inputEditNombre = document.getElementById('inputEditNombre');
+
+    document.querySelectorAll('.btn-editar-categoria').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const nombre = this.getAttribute('data-nombre');
+            inputEditNombre.value = nombre;
+            formEditar.action = `/productos/categorias/${id}/editar`;
+            modalEditar.show();
+        });
+    });
+
+    // Manejo de Modal Eliminar
+    const modalEliminar = new bootstrap.Modal(document.getElementById('modalEliminarCategoria'));
+    const formEliminar = document.getElementById('formEliminarCategoria');
+    const labelNombreEliminar = document.getElementById('nombreCategoriaEliminar');
+
+    document.querySelectorAll('.btn-eliminar-categoria').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const id = this.getAttribute('data-id');
+            const nombre = this.getAttribute('data-nombre');
+            labelNombreEliminar.textContent = `«${nombre}»`;
+            formEliminar.action = `/productos/categorias/${id}/eliminar`;
+            modalEliminar.show();
+        });
+    });
+});
+</script>
+{% endblock %}

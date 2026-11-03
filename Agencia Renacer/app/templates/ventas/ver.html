@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle de Movimiento #{{ movimiento.id_movimiento }}{% endblock %}
+
+{% block page_icon %}<i class="bi bi-file-earmark-text me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Movimiento #{{ movimiento.id_movimiento }}{% endblock %}
+{% block page_subtitle %}Transacción de {{ movimiento.tipo_movimiento|lower }} registrada el {{ movimiento.fecha_hora.strftime('%d/%m/%Y a las %H:%M') if movimiento.fecha_hora else '' }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('ventas.index') }}">Ventas</a></li>
+<li class="breadcrumb-item active" aria-current="page">Movimiento #{{ movimiento.id_movimiento }}</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2">
+    {% if movimiento.id_factura %}
+    <a href="{{ url_for('ventas.factura', id_movimiento=movimiento.id_movimiento) }}" class="btn btn-outline-primary d-flex align-items-center gap-1 shadow-sm">
+        <i class="bi bi-printer-fill"></i>
+        <span>Imprimir Factura DGI</span>
+    </a>
+    {% endif %}
+    {% if tiene_rol('Admin', 'Vendedor') %}
+    <a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span>Nueva Venta</span>
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Información General de la Transacción -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-info-circle me-2"></i>Cabecera del Movimiento
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">ID Movimiento:</span>
+                        <span class="font-monospace fw-bold text-dark">#{{ movimiento.id_movimiento }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Factura Fiscal:</span>
+                        <span class="font-monospace fw-bold text-primary">{{ movimiento.numero_factura or 'Sin Factura' }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Tipo Operación:</span>
+                        <span class="badge bg-success-subtle text-success">{{ movimiento.tipo_movimiento }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Fecha y Hora:</span>
+                        <span class="text-dark fw-medium">{{ movimiento.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') if movimiento.fecha_hora else '-' }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Registrado por:</span>
+                        <span class="text-dark"><i class="bi bi-person me-1"></i>{{ movimiento.usuario_nombre or movimiento.nombre_usuario }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Vehículo Reparto:</span>
+                        <span class="text-dark">
+                            {% if movimiento.vehiculo_placa %}
+                            <i class="bi bi-truck me-1"></i>{{ movimiento.vehiculo_marca }} {{ movimiento.vehiculo_modelo }} ({{ movimiento.vehiculo_placa }})
+                            {% else %}
+                            <span class="text-muted fst-italic">Entrega en Bodega</span>
+                            {% endif %}
+                        </span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Método de Pago:</span>
+                        <span class="badge bg-light text-dark border fw-bold">{{ movimiento.factura_metodo_pago or 'Efectivo' }}</span>
+                    </li>
+                </ul>
+
+                <hr class="my-3">
+                <h6 class="fw-bold text-secondary small text-uppercase mb-2">Cliente Asignado</h6>
+                <div class="p-3 bg-light rounded">
+                    <div class="fw-bold text-dark fs-6">{{ movimiento.cliente_nombre }}</div>
+                    <div class="small text-muted font-monospace"><i class="bi bi-card-heading me-1"></i>RUC: {{ movimiento.cliente_ruc }}</div>
+                    {% if movimiento.cliente_telefono %}
+                    <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ movimiento.cliente_telefono }}</div>
+                    {% endif %}
+                    {% if movimiento.cliente_direccion %}
+                    <div class="small text-muted mt-1"><i class="bi bi-geo-alt me-1"></i>{{ movimiento.cliente_direccion }}</div>
+                    {% endif %}
+                </div>
+
+                {% if movimiento.observacion %}
+                <div class="mt-3">
+                    <label class="small text-muted fw-semibold">Observaciones:</label>
+                    <div class="p-2 bg-light rounded small text-dark fst-italic">
+                        {{ movimiento.observacion }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Desglose de Productos e Impacto -->
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-cart-check me-2"></i>Líneas de Detalle de la Transacción
+                </h6>
+                <span class="badge bg-light text-dark border">{{ detalles|length }} ítems</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto / Categoría</th>
+                                <th class="text-center">Operación</th>
+                                <th class="text-center">Cant.</th>
+                                <th class="text-end">Precio Unitario</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for d in detalles %}
+                            <tr>
+                                <td>
+                                    <span class="font-monospace fw-bold text-muted">{{ d.producto_codigo }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ d.producto_nombre }}</div>
+                                    <small class="text-muted">{{ d.categoria_nombre }}</small>
+                                </td>
+                                <td class="text-center">
+                                    {% if d.tipo_operacion == 'ENTREGA' %}
+                                    <span class="badge bg-danger-subtle text-danger">
+                                        <i class="bi bi-arrow-up-right me-1"></i>Entrega (Salida)
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success-subtle text-success">
+                                        <i class="bi bi-arrow-down-left me-1"></i>Recolección (Entrada)
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center fw-bold fs-6">
+                                    {{ d.cantidad }}
+                                </td>
+                                <td class="text-end text-muted">
+                                    C$ {{ "%.2f"|format(d.precio_unitario) }}
+                                </td>
+                                <td class="text-end fw-bold text-dark">
+                                    C$ {{ "%.2f"|format(d.subtotal) }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Liquidación Fiscal -->
+                <div class="p-4 bg-light border-top">
+                    <div class="row justify-content-end">
+                        <div class="col-md-6 col-lg-5">
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span class="text-muted">Subtotal Líneas:</span>
+                                <strong class="text-dark">C$ {{ "%.2f"|format(movimiento.factura_subtotal or 0.0) }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span class="text-muted">IVA (15% DGI):</span>
+                                <strong class="text-dark">C$ {{ "%.2f"|format(movimiento.factura_iva_monto or 0.0) }}</strong>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between fs-5">
+                                <span class="fw-bold text-dark">Total Liquidado:</span>
+                                <strong class="text-success">C$ {{ "%.2f"|format(movimiento.factura_total or 0.0) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Entrega — Agencia Renacer{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --chofer-primary: #0f766e;
+    --chofer-accent:  #14b8a6;
+    --chofer-success: #22c55e;
+    --chofer-bg:      #f0fdf9;
+    --card-radius:    1rem;
+    --shadow-card:    0 4px 24px rgba(15,118,110,.12);
+}
+body { background: var(--chofer-bg) !important; }
+
+/* ── Header de ruta ── */
+.ruta-badge {
+    background: linear-gradient(90deg, var(--chofer-primary), #134e4a);
+    border-radius: .75rem;
+    padding: .75rem 1.25rem;
+    color: #fff;
+    font-size: .85rem;
+}
+
+/* ── Selector de cliente ── */
+.cliente-select-wrapper {
+    position: relative;
+}
+#cliente-search-input {
+    border-radius: .75rem;
+    border: 2px solid #e2e8f0;
+    padding: .75rem 1rem;
+    font-size: 1rem;
+    transition: border-color .2s;
+}
+#cliente-search-input:focus {
+    border-color: var(--chofer-primary);
+    box-shadow: 0 0 0 3px rgba(15,118,110,.15);
+    outline: none;
+}
+#cliente-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,.12);
+    z-index: 200;
+    max-height: 300px;
+    overflow-y: auto;
+    display: none;
+}
+.cliente-option {
+    padding: .75rem 1rem;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background .12s;
+}
+.cliente-option:last-child { border-bottom: none; }
+.cliente-option:hover { background: #f0fdf9; }
+.cliente-option .cliente-name { font-weight: 700; font-size: .95rem; color: #0f172a; }
+.cliente-option .cliente-meta { font-size: .8rem; color: #64748b; margin-top: 3px; }
+
+/* ── Card info del cliente seleccionado ── */
+#cliente-info-card {
+    border-radius: .75rem;
+    border: 2px solid var(--chofer-accent);
+    background: #fff;
+    display: none;
+    animation: slideIn .2s ease;
+}
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Tabla de productos ── */
+.productos-section {
+    background: #fff;
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-card);
+    padding: 1.25rem;
+}
+.tabla-productos {
+    width: 100%;
+    border-collapse: collapse;
+}
+.tabla-productos th {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #64748b;
+    padding: .5rem .6rem;
+    border-bottom: 2px solid #f1f5f9;
+    white-space: nowrap;
+}
+.tabla-productos td {
+    padding: .45rem .5rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f8fafc;
+}
+.tabla-productos tr:last-child td { border-bottom: none; }
+.tabla-productos select,
+.tabla-productos input[type="number"] {
+    border: 1.5px solid #e2e8f0;
+    border-radius: .45rem;
+    padding: .35rem .55rem;
+    font-size: .85rem;
+    width: 100%;
+    min-width: 0;
+}
+.tabla-productos select:focus,
+.tabla-productos input[type="number"]:focus {
+    border-color: var(--chofer-primary);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(15,118,110,.12);
+}
+.btn-remove-row {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    padding: .2rem .45rem;
+    border-radius: .4rem;
+    font-size: 1rem;
+    line-height: 1;
+    transition: background .12s;
+}
+.btn-remove-row:hover { background: #fee2e2; }
+
+/* ── Resumen / Total ── */
+.resumen-total {
+    background: linear-gradient(135deg, var(--chofer-primary), #134e4a);
+    border-radius: var(--card-radius);
+    color: #fff;
+    padding: 1.1rem 1.25rem;
+}
+
+/* ── Botón enviar ── */
+.btn-registrar {
+    min-height: 58px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: .9rem;
+    background: linear-gradient(135deg, var(--chofer-primary), #134e4a);
+    color: #fff;
+    border: none;
+    width: 100%;
+    transition: opacity .15s, transform .1s;
+}
+.btn-registrar:hover:not(:disabled) {
+    opacity: .9;
+    transform: translateY(-1px);
+    color: #fff;
+}
+.btn-registrar:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── Sin stock badge ── */
+.stock-badge {
+    font-size: .68rem;
+    padding: .1rem .4rem;
+    border-radius: .3rem;
+}
+
+/* Skeleton row de producto vacío */
+.empty-productos {
+    text-align: center;
+    color: #94a3b8;
+    font-size: .85rem;
+    padding: 1.2rem;
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-box-arrow-in-right me-2" style="color:var(--chofer-primary)"></i>{% endblock %}
+{% block page_title %}Registrar Entrega{% endblock %}
+{% block page_subtitle %}Ruta #{{ ruta.id_ruta }} — {{ ruta.vehiculo_placa }}{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('chofer.mi_ruta') }}"
+   class="btn btn-outline-secondary"
+   id="btn-volver-ruta">
+    <i class="bi bi-arrow-left me-1"></i> Volver
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Alerta de ruta activa ── #}
+<div class="ruta-badge d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-truck fs-5"></i>
+    <div>
+        <span class="fw-bold">Ruta activa:</span>
+        {{ ruta.vehiculo_marca }} {{ ruta.vehiculo_modelo }} —
+        <span class="opacity-75">Placa {{ ruta.vehiculo_placa }}</span>
+    </div>
+</div>
+
+{# ── FORMULARIO PRINCIPAL ── #}
+<form method="POST"
+      action="{{ url_for('chofer.procesar_entrega') }}"
+      id="form-entrega"
+      novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+{# ═══════════════════════════════════════════
+   BLOQUE 1 — SELECCIÓN DE CLIENTE
+   ═══════════════════════════════════════════ #}
+<div class="card border-0 shadow-sm mb-4" style="border-radius:var(--card-radius)">
+    <div class="card-body p-4">
+        <h6 class="fw-bold mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:#0f766e">
+            <i class="bi bi-person-circle me-1"></i>1. Cliente
+        </h6>
+
+        {# Buscador de cliente #}
+        <div class="cliente-select-wrapper mb-3">
+            <input type="text"
+                   id="cliente-search-input"
+                   placeholder="🔍 Buscar cliente por nombre, contacto, teléfono o dirección..."
+                   autocomplete="off"
+                   class="form-control">
+            <div id="cliente-dropdown">
+                {% for c in clientes %}
+                <div class="cliente-option"
+                     data-id="{{ c.id_cliente }}"
+                     data-nombre="{{ c.nombre_comercial or c.nombre or '' }}"
+                     data-contacto="{{ c.nombre_contacto or '' }}"
+                     data-ruc="{{ c.ruc_cedula or '' }}"
+                     data-telefono="{{ c.telefono or '' }}"
+                     data-direccion="{{ c.direccion or '' }}"
+                     data-saldo-envases="{{ c.saldo_envases or 0 }}"
+                     data-saldo-dinero="{{ c.saldo_dinero or 0 }}"
+                     data-nivel-envases="{{ c.nivel_envases or 'bajo' }}">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="cliente-name">
+                            <i class="bi bi-person-fill me-1" style="color:var(--chofer-primary)"></i>{{ c.nombre_comercial or c.nombre or 'Cliente #' ~ c.id_cliente }}
+                        </span>
+                        {% if c.nombre_contacto %}
+                        <span class="badge bg-light text-secondary border fw-normal" style="font-size:.72rem" title="Persona de contacto">
+                            <i class="bi bi-person me-1"></i>{{ c.nombre_contacto }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="cliente-meta d-flex flex-wrap gap-2 align-items-center">
+                        {% if c.ruc_cedula %}
+                        <span><i class="bi bi-card-text me-1"></i>{{ c.ruc_cedula }}</span>
+                        {% endif %}
+                        {% if c.telefono %}
+                        <span><i class="bi bi-telephone me-1"></i>{{ c.telefono }}</span>
+                        {% endif %}
+                        {% if c.direccion %}
+                        <span><i class="bi bi-geo-alt me-1"></i>{{ c.direccion }}</span>
+                        {% endif %}
+                        {% if c.saldo_envases and c.saldo_envases > 0 %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis ms-auto" style="font-size:.68rem">
+                            {{ c.saldo_envases }} envases pendientes
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-3 text-muted text-center" style="font-size:.85rem">No hay clientes activos registrados.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {# Campo oculto que envía el id_cliente #}
+        <input type="hidden" name="id_cliente" id="id_cliente_hidden"
+               value="{{ id_cliente_pre or '' }}" required>
+
+        {# Card de info del cliente seleccionado #}
+        <div id="cliente-info-card" class="p-3">
+            <div class="d-flex align-items-start gap-3">
+                <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#0f766e,#14b8a6);
+                            display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                    <i class="bi bi-person-fill text-white fs-5"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="fw-bold fs-6 text-dark" id="ci-nombre">—</span>
+                        <span class="badge bg-light text-secondary border fw-normal" id="ci-contacto" style="display:none; font-size:.75rem"></span>
+                    </div>
+                    <div class="text-muted mt-1" style="font-size:.82rem">
+                        <i class="bi bi-telephone me-1"></i><span id="ci-telefono">—</span>
+                        <span class="mx-2 text-secondary opacity-50">•</span>
+                        <i class="bi bi-geo-alt me-1"></i><span id="ci-direccion">—</span>
+                    </div>
+                    <div class="mt-2 d-flex gap-2 flex-wrap align-items-center">
+                        <span class="badge" id="ci-badge-envases">0 envases</span>
+                        <span class="badge bg-info-subtle text-info" id="ci-badge-dinero"></span>
+                    </div>
+                    <!-- Barra interactiva de retorno de envases para Chofer -->
+                    <div id="chofer-retorno-strip" class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small">
+                            <span class="text-muted"><i class="bi bi-arrow-repeat me-1 text-success"></i>Devolución:</span>
+                            <strong id="ci-envases-devueltos-txt" class="text-success ms-1">0 envases</strong>
+                            <span class="text-muted ms-1">(Proyección: <strong id="ci-saldo-proyectado-txt" class="text-primary">0</strong>)</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-success fw-semibold py-1 px-2 d-flex align-items-center gap-1" id="btn-modal-retorno-chofer">
+                            <i class="bi bi-box-arrow-in-down-left"></i>
+                            <span>Retorno de Envases</span>
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="btn-remove-row" id="btn-cambiar-cliente" title="Cambiar cliente">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        {# Botón para cargar pedido pendiente del cliente #}
+        <div id="btn-cargar-pedido-wrap" style="display:none" class="mt-2">
+            <button type="button" class="btn btn-sm btn-outline-success w-100"
+                    id="btn-cargar-pedido">
+                <i class="bi bi-download me-1"></i> Cargar pedido pendiente de este cliente
+            </button>
+        </div>
+
+    </div>
+</div>
+
+{# ═══════════════════════════════════════════
+   BLOQUE 2 — PRODUCTOS
+   ═══════════════════════════════════════════ #}
+<div class="productos-section mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:#0f766e">
+            <i class="bi bi-box-seam me-1"></i>2. Productos
+        </h6>
+        <button type="button" class="btn btn-sm btn-outline-success"
+                id="btn-add-row" style="border-radius:.55rem">
+            <i class="bi bi-plus-lg me-1"></i>Agregar
+        </button>
+    </div>
+
+    <div class="table-responsive" style="min-height:80px">
+        <table class="tabla-productos" id="tabla-productos">
+            <thead>
+                <tr>
+                    <th style="min-width:160px">Producto</th>
+                    <th style="width:75px">Cant.</th>
+                    <th style="width:90px">Tipo</th>
+                    <th style="width:90px">Precio C$</th>
+                    <th style="width:80px">Subtotal</th>
+                    <th style="width:36px"></th>
+                </tr>
+            </thead>
+            <tbody id="tbody-productos">
+                <tr id="empty-row">
+                    <td colspan="6" class="empty-productos">
+                        <i class="bi bi-plus-circle me-1"></i>
+                        Pulsa <strong>Agregar</strong> para añadir productos
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# ═══════════════════════════════════════════
+   BLOQUE 3 — PAGO Y OBSERVACIONES
+   ═══════════════════════════════════════════ #}
+<div class="card border-0 shadow-sm mb-4" style="border-radius:var(--card-radius)">
+    <div class="card-body p-4">
+        <h6 class="fw-bold mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:#0f766e">
+            <i class="bi bi-wallet2 me-1"></i>3. Cobro y Observaciones
+        </h6>
+
+        <div class="row g-3">
+            <div class="col-6">
+                <label for="metodo_pago" class="form-label fw-semibold" style="font-size:.82rem">
+                    Método de pago
+                </label>
+                <select name="metodo_pago" id="metodo_pago" class="form-select" style="border-radius:.65rem">
+                    <option value="Efectivo">💵 Efectivo</option>
+                    <option value="Transferencia">🏦 Transferencia</option>
+                    <option value="Crédito">📋 Crédito</option>
+                </select>
+            </div>
+            <div class="col-6">
+                <label for="monto_cobrado" class="form-label fw-semibold" style="font-size:.82rem">
+                    Monto cobrado (C$)
+                </label>
+                <input type="number"
+                       name="monto_cobrado"
+                       id="monto_cobrado"
+                       class="form-control"
+                       min="0" step="0.01"
+                       placeholder="0.00"
+                       style="border-radius:.65rem">
+            </div>
+            <div class="col-12">
+                <label for="observacion" class="form-label fw-semibold" style="font-size:.82rem">
+                    Observación (opcional)
+                </label>
+                <textarea name="observacion"
+                          id="observacion"
+                          class="form-control"
+                          rows="2"
+                          placeholder="Notas de la entrega…"
+                          style="border-radius:.65rem;resize:none"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ═══════════════════════════════════════════
+   RESUMEN TOTAL + SUBMIT
+   ═══════════════════════════════════════════ #}
+<div class="resumen-total mb-4 d-flex align-items-center justify-content-between">
+    <div>
+        <div style="font-size:.72rem;opacity:.75;text-transform:uppercase;letter-spacing:.07em">Total Entrega (IVA 15% incl.)</div>
+        <div class="fw-bold" style="font-size:2rem" id="total-display">C$ 0.00</div>
+    </div>
+    <div class="text-end">
+        <div style="font-size:.72rem;opacity:.75">Productos agregados</div>
+        <div class="fw-bold" style="font-size:1.6rem" id="cant-productos-display">0</div>
+    </div>
+</div>
+
+<button type="submit" class="btn-registrar mb-4" id="btn-submit" disabled>
+    <i class="bi bi-check-circle-fill me-2"></i>Registrar Entrega
+</button>
+
+</form>
+
+<!-- ── MODAL: RETORNO DE ENVASES (CHOFER EN RUTA) ── -->
+<div class="modal fade" id="modalRetornoEnvasesChofer" tabindex="-1" aria-labelledby="modalRetornoChoferLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem; overflow: hidden;">
+            <div class="modal-header py-3" style="background: linear-gradient(135deg, #0f766e, #134e4a); color: #fff;">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="modalRetornoChoferLabel">
+                    <i class="bi bi-arrow-repeat fs-4 text-warning"></i>
+                    <span>Retorno de Envases Pendientes</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4">
+                
+                <!-- Info del Cliente -->
+                <div class="p-3 bg-light rounded-4 border mb-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <small class="text-muted text-uppercase fw-semibold" style="font-size: .7rem;">Cliente en Ruta</small>
+                            <h6 class="fw-bold mb-0 text-dark" id="modal-chofer-cli-nombre">—</h6>
+                        </div>
+                        <span class="badge bg-warning text-dark px-2 py-1" id="modal-chofer-badge-envases">0 Pendientes</span>
+                    </div>
+                    
+                    <div class="text-center pt-2 border-top">
+                        <small class="text-muted d-block" style="font-size: .75rem;">Envases adeudados que debe regresar</small>
+                        <span class="fs-3 fw-bold text-danger" id="modal-chofer-saldo-actual">0</span>
+                        <span class="text-muted small"> unidades adeudadas</span>
+                    </div>
+                </div>
+
+                <!-- Selección de Tipo de Envase -->
+                <div class="mb-3">
+                    <label for="modal-chofer-select-envase" class="form-label fw-semibold small">
+                        Tipo de Envase que Recolecta <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select form-select-lg rounded-3" id="modal-chofer-select-envase">
+                        {% for p in productos %}
+                            {% if p.es_retornable or 'envase' in p.categoria_nombre|lower or p.valor_garantia_envase > 0 %}
+                            <option value="{{ p.id_producto }}" 
+                                    data-nombre="{{ p.nombre }}"
+                                    data-precio="{{ p.precio_venta }}"
+                                    {% if 'envase' in p.categoria_nombre|lower or 'vacio' in p.nombre|lower or 'vacío' in p.nombre|lower %}selected{% endif %}>
+                                {{ p.codigo }} - {{ p.nombre }}
+                            </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Cantidad a Retornar con Botones Rápidos -->
+                <div class="mb-3">
+                    <label for="modal-chofer-cantidad" class="form-label fw-semibold small d-flex justify-content-between">
+                        <span>¿Cuántos envases vacíos sube al camión?</span>
+                        <small class="text-success fw-bold">Descuenta de la deuda</small>
+                    </label>
+                    <div class="input-group input-group-lg">
+                        <button type="button" class="btn btn-outline-secondary" id="btn-modal-chofer-menos" style="width: 54px;"><i class="bi bi-dash-lg fs-5"></i></button>
+                        <input type="number" 
+                               id="modal-chofer-cantidad" 
+                               class="form-control text-center fw-bold fs-2 text-success" 
+                               min="0" 
+                               value="0">
+                        <button type="button" class="btn btn-outline-secondary" id="btn-modal-chofer-mas" style="width: 54px;"><i class="bi bi-plus-lg fs-5"></i></button>
+                    </div>
+
+                    <!-- Botones de atajo rápido -->
+                    <div class="d-flex flex-wrap gap-1 mt-2 justify-content-center" id="modal-chofer-atajos">
+                        <!-- Botones rápidos generados por JS -->
+                    </div>
+                </div>
+
+                <!-- Previsualización del Saldo en Vivo -->
+                <div class="p-3 border rounded-4 text-center" style="background:#f0fdf4; border-color:#bbf7d0 !important;">
+                    <div class="row align-items-center">
+                        <div class="col-4">
+                            <small class="text-muted d-block" style="font-size: .7rem;">Debe</small>
+                            <span class="fw-bold text-secondary" id="modal-chofer-calc-actual">0</span>
+                        </div>
+                        <div class="col-4 border-start border-end">
+                            <small class="text-success d-block fw-semibold" style="font-size: .7rem;">Recolecta Hoy</small>
+                            <span class="fw-bold text-success" id="modal-chofer-calc-recolecta">-0</span>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-primary d-block fw-semibold" style="font-size: .7rem;">Le Quedará</small>
+                            <span class="fw-bold text-primary fs-5" id="modal-chofer-calc-saldo">0</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light border-top d-flex justify-content-between p-3">
+                <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i>No devuelve hoy
+                </button>
+                <button type="button" class="btn btn-success fw-bold px-4 py-2" id="btn-modal-chofer-confirmar" style="background:linear-gradient(135deg,#0f766e,#134e4a); border:none;">
+                    <i class="bi bi-check2-circle me-1"></i>Aplicar Recolección
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── JSON de productos para JS ── #}
+<script id="productos-data" type="application/json">
+{{ productos | tojson }}
+</script>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chofer_entrega.js') }}"></script>
+{% endblock %}

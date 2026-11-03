@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Ruta de Hoy{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --chofer-primary: #0f766e;
+    --chofer-accent:  #14b8a6;
+    --chofer-success: #22c55e;
+    --chofer-bg:      #f0fdf9;
+    --card-radius:    1rem;
+    --shadow-card:    0 4px 24px rgba(15,118,110,.1);
+}
+body { background: var(--chofer-bg) !important; }
+
+/* Estado de ruta */
+.ruta-status-bar {
+    background: linear-gradient(90deg, var(--chofer-primary), #134e4a);
+    border-radius: var(--card-radius);
+    padding: 1rem 1.25rem;
+    color: #fff;
+    margin-bottom: 1.25rem;
+}
+
+/* Tarjeta de entrega registrada */
+.entrega-card {
+    border: none;
+    border-radius: var(--card-radius);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    border-left: 5px solid var(--chofer-success);
+    transition: transform .15s;
+}
+.entrega-card:hover { transform: translateX(3px); }
+
+/* Número de secuencia */
+.entrega-seq {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--chofer-success);
+    color: #fff;
+    font-weight: 800;
+    font-size: .85rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Botón flotante de nueva entrega */
+.fab-nueva-entrega {
+    position: fixed;
+    bottom: 24px; right: 20px;
+    z-index: 1040;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--chofer-primary);
+    color: #fff;
+    border: none;
+    font-size: 1.6rem;
+    box-shadow: 0 6px 24px rgba(15,118,110,.45);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s, box-shadow .15s;
+    text-decoration: none;
+}
+.fab-nueva-entrega:hover { transform: scale(1.1); color: #fff; box-shadow: 0 8px 32px rgba(15,118,110,.6); }
+
+/* Sin rutas placeholder */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #94a3b8;
+}
+.empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+
+/* Botón cerrar ruta */
+.btn-cerrar-ruta {
+    min-height: 56px;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: .9rem;
+    width: 100%;
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-map me-2" style="color:var(--chofer-primary)"></i>{% endblock %}
+{% block page_title %}Mi Ruta de Hoy{% endblock %}
+{% block page_subtitle %}Entregas registradas en tiempo real{% endblock %}
+
+{% block page_actions %}
+{% if ruta %}
+<a href="{{ url_for('chofer.nueva_entrega') }}"
+   class="btn btn-success btn-lg px-4 d-none d-md-inline-flex align-items-center gap-2"
+   id="btn-nueva-entrega-header">
+    <i class="bi bi-plus-lg"></i> Nueva Entrega
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if not ruta %}
+{# ── SIN RUTA ACTIVA ── #}
+<div class="empty-state">
+    <div class="empty-icon">🚚</div>
+    <h5 class="fw-bold mb-2">No hay ruta activa hoy</h5>
+    <p class="mb-4">Inicia tu ruta desde el dashboard para comenzar a registrar entregas.</p>
+    <a href="{{ url_for('chofer.dashboard') }}"
+       class="btn btn-success btn-lg px-5" id="btn-ir-dashboard">
+        <i class="bi bi-speedometer2 me-2"></i>Ir al Dashboard
+    </a>
+</div>
+
+{% else %}
+{# ── BARRA DE ESTADO DE RUTA ── #}
+<div class="ruta-status-bar d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <div style="font-size:.72rem;opacity:.7;text-transform:uppercase;letter-spacing:.08em">Ruta Activa</div>
+        <div class="fw-bold fs-5">
+            <i class="bi bi-truck me-1"></i>{{ ruta.vehiculo_placa }} — {{ ruta.vehiculo_marca }} {{ ruta.vehiculo_modelo }}
+        </div>
+        <div style="font-size:.82rem;opacity:.8">
+            Inicio: {{ ruta.hora_inicio.strftime('%H:%M') if ruta.hora_inicio else '--:--' }}
+        </div>
+    </div>
+    <div class="text-end">
+        <div class="fw-bold" style="font-size:1.8rem">{{ entregas|length }}</div>
+        <div style="font-size:.72rem;opacity:.75">Entregas realizadas</div>
+    </div>
+</div>
+
+{# ── LISTA DE ENTREGAS ── #}
+{% if entregas %}
+<div class="mb-4">
+    <h6 class="fw-bold text-muted mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.08em">
+        <i class="bi bi-check2-all me-1"></i>Entregas de Hoy
+    </h6>
+
+    <div class="d-flex flex-column gap-3">
+        {% for e in entregas %}
+        <div class="entrega-card card p-3" id="entrega-{{ loop.index }}">
+            <div class="d-flex align-items-start gap-3">
+                <div class="entrega-seq">{{ loop.index }}</div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="fw-bold text-truncate" style="font-size:1rem">
+                        {{ e.cliente_nombre }}
+                    </div>
+                    <div class="text-muted" style="font-size:.8rem">
+                        <i class="bi bi-geo-alt me-1"></i>{{ e.cliente_direccion or 'Dirección no registrada' }}
+                    </div>
+                    <div class="mt-1 d-flex align-items-center gap-3 flex-wrap">
+                        <span class="badge bg-success-subtle text-success fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Completada
+                        </span>
+                        <span class="text-muted" style="font-size:.8rem">
+                            <i class="bi bi-clock me-1"></i>
+                            {{ e.fecha_hora.strftime('%H:%M') if e.fecha_hora else '' }}
+                        </span>
+                    </div>
+
+                    {# ── PRODUCTOS ENTREGADOS ── #}
+                    {% if e.detalles %}
+                    <div class="mt-2">
+                        <button class="btn btn-link btn-sm p-0 text-decoration-none"
+                                style="font-size:.75rem;color:var(--chofer-primary)"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#detalles-{{ e.id_detalle_ruta }}"
+                                aria-expanded="false">
+                            <i class="bi bi-box-seam me-1"></i>{{ e.detalles|length }} producto(s)
+                            <i class="bi bi-chevron-down ms-1" style="font-size:.65rem"></i>
+                        </button>
+                        <div class="collapse mt-2" id="detalles-{{ e.id_detalle_ruta }}">
+                            <div class="rounded p-2" style="background:#f0fdf9;border:1px solid #99f6e4">
+                                {% for d in e.detalles %}
+                                <div class="d-flex justify-content-between align-items-center
+                                            {% if not loop.last %}border-bottom pb-1 mb-1{% endif %}"
+                                     style="font-size:.78rem">
+                                    <div>
+                                        {% if d.tipo_operacion == 'RECOLECCION' %}
+                                        <span class="badge bg-warning-subtle text-warning me-1" style="font-size:.65rem">↩ Recol.</span>
+                                        {% else %}
+                                        <span class="badge bg-success-subtle text-success me-1" style="font-size:.65rem">↗ Entrega</span>
+                                        {% endif %}
+                                        <span class="fw-semibold">{{ d.producto_nombre }}</span>
+                                    </div>
+                                    <div class="text-end ms-2" style="white-space:nowrap">
+                                        <span class="fw-bold">x{{ d.cantidad }}</span>
+                                        {% if d.subtotal and d.subtotal > 0 %}
+                                        <span class="text-muted ms-1">C${{ '{:,.2f}'.format(d.subtotal) }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold text-success" style="font-size:1.05rem">
+                        C${{ '{:,.2f}'.format(e.monto_cobrado or 0) }}
+                    </div>
+                    <div style="font-size:.72rem;color:#94a3b8">Cobrado</div>
+                    <a href="{{ url_for('ventas.ver', id_movimiento=e.id_movimiento) }}"
+                       class="btn btn-sm btn-outline-secondary mt-1" style="font-size:.72rem;padding:.2rem .6rem"
+                       target="_blank" title="Ver comprobante">
+                        <i class="bi bi-receipt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{# TOTALES PARCIALES #}
+{% set total_rec = entregas | sum(attribute='monto_cobrado') %}
+<div class="card border-0 bg-white shadow-sm p-3 mb-4" style="border-radius:var(--card-radius)">
+    <div class="row text-center g-0">
+        <div class="col-4 border-end">
+            <div class="fw-bold" style="font-size:1.5rem;color:var(--chofer-primary)">{{ entregas|length }}</div>
+            <div style="font-size:.72rem;color:#64748b;text-transform:uppercase">Entregas</div>
+        </div>
+        <div class="col-4 border-end">
+            <div class="fw-bold" style="font-size:1.3rem;color:#f59e0b">
+                C${{ '{:,.0f}'.format(total_rec) }}
+            </div>
+            <div style="font-size:.72rem;color:#64748b;text-transform:uppercase">Recaudado</div>
+        </div>
+        <div class="col-4">
+            <div class="fw-bold" style="font-size:1.5rem;color:#a855f7">—</div>
+            <div style="font-size:.72rem;color:#64748b;text-transform:uppercase">Envases</div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="empty-state mb-4">
+    <div class="empty-icon" style="font-size:2.5rem">📦</div>
+    <p class="fw-semibold mb-3">Aún no hay entregas registradas hoy</p>
+    <a href="{{ url_for('chofer.nueva_entrega') }}"
+       class="btn btn-success btn-lg px-5" id="btn-primera-entrega">
+        <i class="bi bi-plus-lg me-2"></i>Registrar Primera Entrega
+    </a>
+</div>
+{% endif %}
+
+{# ── BOTÓN CERRAR RUTA (FIJO AL FONDO) ── #}
+<div class="d-grid mt-2 pb-4">
+    <a href="{{ url_for('chofer.cierre_ruta') }}"
+       class="btn btn-warning btn-cerrar-ruta text-dark"
+       id="btn-cerrar-ruta">
+        <i class="bi bi-flag-fill me-2"></i>Cerrar Ruta del Día
+    </a>
+</div>
+
+{# FAB flotante para móvil #}
+<a href="{{ url_for('chofer.nueva_entrega') }}"
+   class="fab-nueva-entrega d-flex d-md-none"
+   id="fab-nueva-entrega"
+   title="Registrar Entrega">
+    <i class="bi bi-plus-lg"></i>
+</a>
+{% endif %}
+
+{% endblock %}

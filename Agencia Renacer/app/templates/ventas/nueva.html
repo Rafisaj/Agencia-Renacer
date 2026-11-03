@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Venta / Transacción de Envases{% endblock %}
+
+{% block page_icon %}<i class="bi bi-cart-plus-fill me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Nueva Venta y Control de Envases{% endblock %}
+{% block page_subtitle %}Registro de entrega de gaseosas, préstamo y recolección de envases retornables{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('ventas.index') }}">Ventas</a></li>
+<li class="breadcrumb-item active" aria-current="page">Nueva</li>
+{% endblock %}
+
+{% block content %}
+<form id="formVenta" method="POST" action="{{ url_for('ventas.procesar') }}" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-4">
+        
+        <!-- ── PASO 1: SELECCIÓN DE CLIENTE Y SALDOS ── -->
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <span class="badge bg-primary rounded-circle me-2">1</span>Datos del Cliente y Estado de Crédito
+                    </h6>
+                    <small class="text-muted"><i class="bi bi-info-circle me-1"></i>Verificación automática de límites de envases</small>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6 col-lg-5">
+                            <label for="id_cliente" class="form-label fw-semibold">
+                                Seleccionar Cliente <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select form-select-lg" id="id_cliente" name="id_cliente" required>
+                                <option value="">-- Buscar por Nombre Comercial o RUC --</option>
+                                {% for c in clientes %}
+                                <option value="{{ c.id_cliente }}" 
+                                        data-nombre="{{ c.nombre_comercial }}"
+                                        data-ruc="{{ c.ruc_cedula }}"
+                                        data-envases="{{ c.saldo_envases }}"
+                                        data-limite-envases="{{ c.limite_credito_envases }}"
+                                        data-dinero="{{ c.saldo_dinero }}"
+                                        data-limite-dinero="{{ c.limite_credito_dinero }}">
+                                    {{ c.nombre_comercial }} ({{ c.ruc_cedula }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Debe seleccionar un cliente activo.</div>
+                        </div>
+
+                        <!-- Card de Estado de Cuenta del Cliente Seleccionado -->
+                        <div class="col-md-6 col-lg-7">
+                            <div id="panelCliente" class="p-3 bg-light rounded border border-light-subtle d-none">
+                                <div class="row g-2 text-center text-md-start align-items-center">
+                                    <div class="col-sm-4 border-end">
+                                        <small class="text-muted d-block text-uppercase fw-semibold" style="font-size:.7rem">Envases Adeudados</small>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span id="cliSaldoEnvases" class="fs-4 fw-bold text-primary">0</span>
+                                            <small class="text-muted">/ <span id="cliLimiteEnvases">0</span> máx</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4 border-end">
+                                        <small class="text-muted d-block text-uppercase fw-semibold" style="font-size:.7rem">Deuda Dinero</small>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span id="cliSaldoDinero" class="fs-5 fw-bold text-danger">C$ 0.00</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <small class="text-muted d-block text-uppercase fw-semibold" style="font-size:.7rem">Estado de Envases</small>
+                                        <span id="cliBadgeStatus" class="badge bg-success">Al Día</span>
+                                    </div>
+                                </div>
+                                <!-- Barra interactiva de retorno de envases -->
+                                <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div id="cliRetornoInfo" class="small">
+                                        <span class="text-muted"><i class="bi bi-arrow-repeat me-1 text-success"></i>Devolución en orden:</span>
+                                        <strong id="cliEnvasesDevueltosTxt" class="text-success ms-1">0 envases</strong>
+                                        <span class="text-muted ms-2">(Proyección: <strong id="cliSaldoProyectadoTxt" class="text-primary">0 adeudados</strong>)</span>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-success fw-semibold py-1 px-2 d-flex align-items-center gap-1" id="btnAbrirModalRetorno">
+                                        <i class="bi bi-box-arrow-in-down-left"></i>
+                                        <span>Registrar / Ajustar Devolución</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="panelClienteVacio" class="p-3 text-center text-muted bg-light rounded border border-dashed">
+                                <i class="bi bi-person-check me-1"></i>Seleccione un cliente para consultar su saldo de envases en tiempo real.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PASO 2: DETALLE DE PRODUCTOS Y RECOLECCIÓN ── -->
+        <div class="col-12 col-xl-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <span class="badge bg-primary rounded-circle me-2">2</span>Líneas del Pedido y Envases Retornables
+                    </h6>
+                    <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1" id="btnAgregarLinea">
+                        <i class="bi bi-plus-lg"></i> Agregar Producto
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive d-none" id="contenedorTablaDetalles">
+                        <table class="table table-hover align-middle mb-0" id="tablaDetalles">
+                            <thead class="table-light text-secondary small">
+                                <tr>
+                                    <th style="min-width: 220px;">Producto / Envase</th>
+                                    <th style="min-width: 140px;">Operación</th>
+                                    <th style="width: 100px;" class="text-center">Cant.</th>
+                                    <th style="width: 110px;" class="text-end">Precio (C$)</th>
+                                    <th style="width: 120px;" class="text-end">Subtotal (C$)</th>
+                                    <th style="width: 50px;" class="text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="filasDetalle">
+                                <!-- Filas dinámicas generadas por JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="mensajeSinFilas" class="text-center py-5 px-3">
+                        <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-light border border-2 border-dashed shadow-sm" style="width: 76px; height: 76px;">
+                            <i class="bi bi-cart-plus text-primary fs-2"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">Sin productos agregados al pedido</h6>
+                        <p class="text-muted small mb-3 mx-auto" style="max-width: 380px;">
+                            La lista se encuentra vacía. Presione el botón a continuación para agregar el primer producto o envase a la transacción.
+                        </p>
+                        <button type="button" class="btn btn-primary px-4 py-2 rounded-pill shadow-sm fw-semibold d-inline-flex align-items-center gap-2" id="btnAgregarPrimerLinea">
+                            <i class="bi bi-plus-circle-fill"></i>
+                            <span>Agregar Primer Producto</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PASO 3: RESUMEN, TRANSPORTE Y PROCESAMIENTO ── -->
+        <div class="col-12 col-xl-4">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <span class="badge bg-primary rounded-circle me-2">3</span>Resumen Fiscal y Logística
+                    </h6>
+                </div>
+                <div class="card-body p-3">
+                    <!-- Balance de Envases -->
+                    <div class="p-3 bg-light rounded mb-3 border">
+                        <h6 class="fw-bold text-secondary mb-2 small text-uppercase">
+                            <i class="bi bi-arrow-repeat me-1 text-primary"></i>Balance Físico de Envases
+                        </h6>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Envases a Entregar (Préstamo):</span>
+                            <strong id="resumenEntregados" class="text-danger">+0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Envases Recolectados (Devolución):</span>
+                            <strong id="resumenRecolectados" class="text-success">-0</strong>
+                        </div>
+                        <hr class="my-1">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold text-dark">Impacto Neto en Cliente:</span>
+                            <strong id="resumenNetoEnvases" class="text-primary">+0 unidades</strong>
+                        </div>
+                    </div>
+
+                    <!-- Datos del Despacho -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="id_vehiculo" class="form-label fw-semibold small mb-0">Vehículo de Distribución</label>
+                            {% if current_user.get('nombre_rol', '')|lower == 'admin' %}
+                            <a href="{{ url_for('admin.vehiculo_nuevo') }}" target="_blank" class="small text-decoration-none fw-semibold text-primary" style="font-size: .75rem;" title="Registrar nuevo vehículo en administración">
+                                <i class="bi bi-plus-circle me-1"></i>Nuevo Vehículo
+                            </a>
+                            {% endif %}
+                        </div>
+                        <select class="form-select form-select-sm" id="id_vehiculo" name="id_vehiculo">
+                            <option value="">-- Sin vehículo (Venta en Bodega) --</option>
+                            {% for v in vehiculos %}
+                            <option value="{{ v.id_vehiculo }}">
+                                {{ v.marca }} {{ v.modelo }} - Placa: {{ v.placa }} (Cap: {{ v.capacidad_cajas }} cajas)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="metodo_pago" class="form-label fw-semibold small">Método de Pago <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm fw-bold" id="metodo_pago" name="metodo_pago" required>
+                            <option value="Efectivo" selected>Efectivo (Contado)</option>
+                            <option value="Crédito">Crédito (Añadir a Deuda)</option>
+                            <option value="Transferencia">Transferencia Bancaria</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="observacion" class="form-label fw-semibold small">Observaciones</label>
+                        <textarea class="form-control form-control-sm" id="observacion" name="observacion" rows="2" placeholder="Notas de entrega o condición de envases..."></textarea>
+                    </div>
+
+                    <!-- Liquidación Fiscal DGI -->
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">Subtotal:</span>
+                            <span id="txtSubtotal" class="fw-bold">C$ 0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 small">
+                            <span class="text-muted">IVA (15% DGI):</span>
+                            <span id="txtIva" class="fw-bold">C$ 0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3 fs-5 border-top pt-2">
+                            <span class="fw-bold text-dark">Total a Facturar:</span>
+                            <span id="txtTotal" class="fw-bold text-success">C$ 0.00</span>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2 fs-6 fw-bold shadow-sm d-flex justify-content-center align-items-center gap-2" id="btnSubmitVenta">
+                            <i class="bi bi-check2-circle fs-5"></i>
+                            <span>Procesar Transacción</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</form>
+
+<!-- ── MODAL: RETORNO INMEDIATO DE ENVASES ── -->
+<div class="modal fade" id="modalRetornoEnvases" tabindex="-1" aria-labelledby="modalRetornoEnvasesLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 1rem; overflow: hidden;">
+            <div class="modal-header bg-success text-white py-3">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="modalRetornoEnvasesLabel">
+                    <i class="bi bi-arrow-repeat fs-4"></i>
+                    <span>Retorno de Envases Pendientes</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4">
+                
+                <!-- Info del Cliente -->
+                <div class="p-3 bg-light rounded border mb-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <small class="text-muted text-uppercase fw-semibold" style="font-size: .7rem;">Cliente Seleccionado</small>
+                            <h6 class="fw-bold mb-0 text-dark" id="modalCliNombre">—</h6>
+                        </div>
+                        <span class="badge bg-warning text-dark px-2 py-1" id="modalCliBadgeEnvases">0 Adeudados</span>
+                    </div>
+                    
+                    <div class="row g-2 text-center pt-2 border-top">
+                        <div class="col-6 border-end">
+                            <small class="text-muted d-block" style="font-size: .75rem;">Envases Pendientes</small>
+                            <span class="fs-4 fw-bold text-danger" id="modalCliSaldoActual">0</span>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block" style="font-size: .75rem;">Límite Autorizado</small>
+                            <span class="fs-5 fw-semibold text-secondary" id="modalCliLimite">0</span>
+                        </div>
+                    </div>
+                    
+                    <div id="modalAlertaExceso" class="alert alert-danger py-2 px-3 mt-2 mb-0 small d-none">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>¡Límite excedido!</strong> Este cliente supera su límite de envases. Es prioritario recolectar los envases pendientes.
+                    </div>
+                </div>
+
+                <!-- Selección de Tipo de Envase -->
+                <div class="mb-3">
+                    <label for="modalSelectEnvase" class="form-label fw-semibold small">
+                        Tipo de Envase que Retorna <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select form-select-lg" id="modalSelectEnvase">
+                        {% for p in productos %}
+                            {% if p.es_retornable or 'envase' in p.categoria_nombre|lower or p.valor_garantia_envase > 0 %}
+                            <option value="{{ p.id_producto }}" 
+                                    data-nombre="{{ p.nombre }}"
+                                    data-codigo="{{ p.codigo }}"
+                                    {% if 'envase' in p.categoria_nombre|lower or 'vacio' in p.nombre|lower or 'vacío' in p.nombre|lower %}selected{% endif %}>
+                                {{ p.codigo }} - {{ p.nombre }}
+                            </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Cantidad a Retornar con Botones Rápidos -->
+                <div class="mb-3">
+                    <label for="modalCantidadRetorno" class="form-label fw-semibold small d-flex justify-content-between">
+                        <span>Cantidad de Envases a Regresar</span>
+                        <small class="text-muted">Descontará del saldo del cliente</small>
+                    </label>
+                    <div class="input-group input-group-lg">
+                        <button type="button" class="btn btn-outline-secondary" id="btnModalMenos" title="Restar 1"><i class="bi bi-dash-lg"></i></button>
+                        <input type="number" 
+                               id="modalCantidadRetorno" 
+                               class="form-control text-center fw-bold fs-3 text-success" 
+                               min="0" 
+                               value="0">
+                        <button type="button" class="btn btn-outline-secondary" id="btnModalMas" title="Sumar 1"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+
+                    <!-- Botones de atajo rápido -->
+                    <div class="d-flex flex-wrap gap-1 mt-2 justify-content-center" id="modalBotonesAtajos">
+                        <!-- Generados dinámicamente según la deuda del cliente -->
+                    </div>
+                </div>
+
+                <!-- Previsualización del Saldo en Vivo -->
+                <div class="p-3 bg-success-subtle border border-success-subtle rounded text-center">
+                    <div class="row align-items-center">
+                        <div class="col-4">
+                            <small class="text-muted d-block" style="font-size: .7rem;">Deuda Actual</small>
+                            <span class="fw-bold text-secondary" id="modalCalcDeudaActual">0</span>
+                        </div>
+                        <div class="col-4 border-start border-end">
+                            <small class="text-success d-block fw-semibold" style="font-size: .7rem;">Devolución Hoy</small>
+                            <span class="fw-bold text-success" id="modalCalcDevolucion">-0</span>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-primary d-block fw-semibold" style="font-size: .7rem;">Nuevo Saldo</small>
+                            <span class="fw-bold text-primary fs-5" id="modalCalcSaldoResultante">0</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light border-top d-flex justify-content-between p-3">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i>Omitir / No devuelve hoy
+                </button>
+                <button type="button" class="btn btn-success fw-bold px-4" id="btnConfirmarRetorno">
+                    <i class="bi bi-check2-circle me-1"></i>Aplicar y Descontar Envases
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template Oculto para Generación de Filas JS -->
+<template id="templateFila">
+    <tr class="fila-producto align-middle">
+        <td>
+            <select class="form-select form-select-sm select-producto" name="id_producto[]" required>
+                <option value="">-- Seleccione un producto --</option>
+                {% for p in productos %}
+                <option value="{{ p.id_producto }}" 
+                        data-nombre="{{ p.nombre }}"
+                        data-codigo="{{ p.codigo }}"
+                        data-precio="{{ p.precio_venta }}"
+                        data-stock="{{ p.stock_bodega }}"
+                        data-retornable="{{ '1' if p.es_retornable else '0' }}"
+                        data-categoria="{{ p.categoria_nombre|lower }}">
+                    {{ p.codigo }} - {{ p.nombre }} (Stock: {{ p.stock_bodega }})
+                </option>
+                {% endfor %}
+            </select>
+            <div class="small text-muted mt-1 badge-stock-info"></div>
+        </td>
+        <td>
+            <select class="form-select form-select-sm select-operacion" name="tipo_operacion[]">
+                <option value="ENTREGA" selected>Entrega / Venta</option>
+                <option value="RECOLECCION">Recolección (Envase)</option>
+            </select>
+        </td>
+        <td>
+            <input type="number" 
+                   class="form-control form-control-sm text-center input-cantidad" 
+                   name="cantidad[]" 
+                   value="1" 
+                   min="1" 
+                   required>
+        </td>
+        <td class="text-end">
+            <input type="hidden" class="input-precio-unitario" name="precio_unitario[]" value="0.00">
+            <span class="fw-bold txt-precio-unitario text-muted">C$ 0.00</span>
+        </td>
+        <td class="text-end">
+            <span class="fw-bold txt-subtotal text-dark">C$ 0.00</span>
+        </td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-fila p-1" title="Eliminar fila">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/ventas_nueva.js') }}"></script>
+{% endblock %}

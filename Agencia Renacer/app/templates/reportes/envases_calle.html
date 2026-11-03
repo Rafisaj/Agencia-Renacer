@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Reporte de Envases Retornables en Calle{% endblock %}
+
+{% block page_icon %}<i class="bi bi-arrow-repeat me-2 text-danger"></i>{% endblock %}
+{% block page_title %}Control de Envases en Calle{% endblock %}
+{% block page_subtitle %}Auditoría de activos retornables en poder de clientes y límites de crédito{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('reportes.index') }}">Reportes</a></li>
+<li class="breadcrumb-item active" aria-current="page">Envases en Calle</li>
+{% endblock %}
+
+{% block page_actions %}
+<button onclick="window.print()" class="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm">
+    <i class="bi bi-printer"></i> Imprimir Reporte
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- KPIs de Envases -->
+    <div class="col-12 col-sm-4">
+        <div class="card border-0 shadow-sm border-start border-danger border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Total Envases en Calle</small>
+                <h3 class="fw-bold mb-0 text-danger">{{ reporte.total_envases_calle }} <small class="fs-6 text-muted">unidades</small></h3>
+                <small class="text-muted">Activos en préstamo a clientes</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Clientes con Deuda</small>
+                <h3 class="fw-bold mb-0 text-dark">{{ reporte.total_clientes_con_deuda }} <small class="fs-6 text-muted">clientes</small></h3>
+                <small class="text-muted">Con balance de envases > 0</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+        <div class="card border-0 shadow-sm border-start border-danger border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Límites Excedidos</small>
+                <h3 class="fw-bold mb-0 text-danger">{{ reporte.total_clientes_excedidos }} <small class="fs-6 text-muted">en alerta roja</small></h3>
+                <small class="text-muted">Superan el crédito autorizado</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Clientes con Envases -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-people me-2"></i>Estado de Cuenta por Cliente
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    {{ reporte.filas|length }} clientes
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaEnvasesCalle">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Cliente / Razón Social</th>
+                                <th>RUC / Cédula</th>
+                                <th>Teléfono</th>
+                                <th class="text-center">Envases en Posesión</th>
+                                <th class="text-center">Límite Autorizado</th>
+                                <th class="text-end">Deuda Dinero (C$)</th>
+                                <th class="text-center">Estado del Crédito</th>
+                                <th class="text-center">Última Visita</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for r in reporte.filas %}
+                            <tr class="{% if r.limite_excedido %}table-danger{% endif %}">
+                                <td>
+                                    <div class="fw-bold text-dark">
+                                        <a href="{{ url_for('clientes.ver', id_cliente=r.id_cliente) }}" class="text-decoration-none text-dark hover-primary">
+                                            {{ r.nombre_comercial }}
+                                        </a>
+                                    </div>
+                                    {% if r.nombre_contacto %}
+                                    <small class="text-muted">{{ r.nombre_contacto }}</small>
+                                    {% endif %}
+                                </td>
+                                <td class="font-monospace text-muted">{{ r.ruc_cedula }}</td>
+                                <td>{{ r.telefono or '-' }}</td>
+                                <td class="text-center">
+                                    <span class="fs-6 fw-bold {% if r.saldo_envases > 20 %}text-danger{% elif r.saldo_envases > 10 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ r.saldo_envases }}
+                                    </span>
+                                </td>
+                                <td class="text-center text-muted font-monospace">
+                                    {{ r.limite_credito_envases or 'Sin límite' }}
+                                </td>
+                                <td class="text-end fw-bold">
+                                    {% if r.saldo_dinero > 0 %}
+                                    <span class="text-danger">C$ {{ "%.2f"|format(r.saldo_dinero) }}</span>
+                                    {% else %}
+                                    <span class="text-success">C$ 0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if r.limite_excedido %}
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Límite Excedido
+                                    </span>
+                                    {% elif r.saldo_envases > 0 %}
+                                    <span class="badge bg-warning text-dark">
+                                        En Préstamo
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success">
+                                        Sin Deuda
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center text-muted">
+                                    {{ r.ultima_visita.strftime('%d/%m/%Y') if r.ultima_visita else 'Sin visitas' }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">
+                                    No hay envases en posesión de clientes registrados.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Ficha de Cliente - {{ cliente.nombre_comercial }}{% endblock %}
+
+{% block page_icon %}<i class="bi bi-person-vcard me-2 text-primary"></i>{% endblock %}
+{% block page_title %}{{ cliente.nombre_comercial }}{% endblock %}
+{% block page_subtitle %}Ficha integral del cliente, saldos y control de envases retornables{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('clientes.index') }}">Clientes</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ cliente.nombre_comercial }}</li>
+{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2">
+    <a href="{{ url_for('clientes.editar', id_cliente=cliente.id_cliente) }}" class="btn btn-warning d-flex align-items-center gap-1 shadow-sm">
+        <i class="bi bi-pencil-square"></i>
+        <span>Editar Cliente</span>
+    </a>
+    <a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+        <i class="bi bi-cart-plus-fill"></i>
+        <span>Nueva Venta</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Métricas y Saldos Resumidos -->
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient border-start border-primary border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fw-semibold small text-uppercase">Deuda de Envases</span>
+                    <div class="p-2 bg-primary-subtle text-primary rounded-circle">
+                        <i class="bi bi-arrow-repeat fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold mb-1 {% if cliente.saldo_envases > 20 %}text-danger{% elif cliente.saldo_envases > 10 %}text-warning{% else %}text-success{% endif %}">
+                    {{ cliente.saldo_envases }} <small class="fs-6 text-muted">unidades</small>
+                </h3>
+                <div class="small text-muted">
+                    Límite autorizado: <strong>{{ cliente.limite_credito_envases }} unidades</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient border-start border-danger border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fw-semibold small text-uppercase">Saldo Dinero Deudor</span>
+                    <div class="p-2 bg-danger-subtle text-danger rounded-circle">
+                        <i class="bi bi-cash-coin fs-5"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold mb-1 {% if cliente.saldo_dinero > 0 %}text-danger{% else %}text-success{% endif %}">
+                    C$ {{ "%.2f"|format(cliente.saldo_dinero) }}
+                </h3>
+                <div class="small text-muted">
+                    Límite crédito: <strong>C$ {{ "%.2f"|format(cliente.limite_credito_dinero) }}</strong>
+                </div>
+                {% if cliente.saldo_dinero > 0 and tiene_rol('Admin', 'Vendedor') %}
+                <button type="button" class="btn btn-sm btn-outline-success mt-2"
+                        data-bs-toggle="modal" data-bs-target="#modalAbono">
+                    <i class="bi bi-cash-stack me-1"></i>Registrar abono
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient border-start border-info border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fw-semibold small text-uppercase">RUC / Cédula</span>
+                    <div class="p-2 bg-info-subtle text-info rounded-circle">
+                        <i class="bi bi-card-heading fs-5"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-1 font-monospace text-dark">{{ cliente.ruc_cedula }}</h5>
+                <div class="small text-muted">
+                    Estado: <span class="badge {% if cliente.estado %}bg-success{% else %}bg-secondary{% endif %}">
+                        {% if cliente.estado %}Activo{% else %}Inactivo{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 bg-gradient border-start border-success border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted fw-semibold small text-uppercase">Contacto Directo</span>
+                    <div class="p-2 bg-success-subtle text-success rounded-circle">
+                        <i class="bi bi-telephone fs-5"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-1 text-dark">{{ cliente.telefono or 'Sin teléfono' }}</h5>
+                <div class="small text-muted text-truncate">
+                    {{ cliente.nombre_contacto or 'Sin contacto' }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información General y Dirección -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-info-circle me-2"></i>Detalles del Cliente
+                </h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Nombre Comercial:</span>
+                        <span class="fw-bold text-dark">{{ cliente.nombre_comercial }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Contacto:</span>
+                        <span class="fw-semibold text-dark">{{ cliente.nombre_contacto or '-' }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">RUC / Cédula:</span>
+                        <span class="font-monospace text-dark">{{ cliente.ruc_cedula }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Teléfono:</span>
+                        <span class="text-dark">{{ cliente.telefono or '-' }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-2">
+                        <span class="text-muted d-block mb-1">Dirección:</span>
+                        <div class="p-2 bg-light rounded text-dark">
+                            <i class="bi bi-geo-alt me-1 text-danger"></i>
+                            {{ cliente.direccion or 'Dirección no especificada.' }}
+                        </div>
+                    </li>
+                    <li class="list-group-item px-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">Fecha de Registro:</span>
+                        <span class="text-dark">{{ cliente.fecha_registro.strftime('%d/%m/%Y %H:%M') if cliente.fecha_registro else '-' }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial de Últimos Movimientos -->
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-clock-history me-2"></i>Últimos Movimientos y Facturas
+                </h6>
+                <span class="badge bg-light text-dark border">Últimas 10 transacciones</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Factura</th>
+                                <th class="text-center">Envases (Ent/Rec)</th>
+                                <th class="text-end">Monto Total</th>
+                                <th class="text-center">Pago</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for m in historial %}
+                            <tr>
+                                <td>
+                                    <span class="text-dark fw-medium">
+                                        {{ m.fecha_hora.strftime('%d/%m/%Y %H:%M') if m.fecha_hora else '-' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if m.tipo_movimiento == 'VENTA' %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-cart-check me-1"></i>Venta
+                                    </span>
+                                    {% elif m.tipo_movimiento == 'RECOLECCION' %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Recolección
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ m.tipo_movimiento }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if m.numero_factura %}
+                                    <span class="font-monospace fw-bold text-dark">{{ m.numero_factura }}</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger-subtle text-danger me-1" title="Entregados al cliente">
+                                        +{{ m.envases_entregados }}
+                                    </span>
+                                    <span class="badge bg-success-subtle text-success" title="Recolectados del cliente">
+                                        -{{ m.envases_recolectados }}
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold">
+                                    {% if m.total_factura %}
+                                    C$ {{ "%.2f"|format(m.total_factura) }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">{{ m.metodo_pago or '-' }}</span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    <i class="bi bi-journal-x fs-3 d-block mb-1 text-secondary"></i>
+                                    No hay registros de transacciones para este cliente aún.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial de Abonos -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-success">
+                    <i class="bi bi-cash-stack me-2"></i>Abonos Recibidos
+                </h6>
+                <span class="badge bg-light text-dark border">Últimos 10 pagos</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Método</th>
+                                <th>Observación</th>
+                                <th>Registrado por</th>
+                                <th class="text-end">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for p in pagos %}
+                            <tr>
+                                <td>{{ p.fecha_hora.strftime('%d/%m/%Y %H:%M') if p.fecha_hora else '-' }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ p.metodo_pago }}</span></td>
+                                <td>{{ p.observacion or '-' }}</td>
+                                <td>{{ p.usuario_nombre }}</td>
+                                <td class="text-end fw-bold text-success">C$ {{ "%.2f"|format(p.monto) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3 text-muted">Este cliente no tiene abonos registrados.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if cliente.saldo_dinero > 0 and tiene_rol('Admin', 'Vendedor') %}
+<!-- Modal: Registrar Abono -->
+<div class="modal fade" id="modalAbono" tabindex="-1" aria-labelledby="modalAbonoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="{{ url_for('clientes.abono', id_cliente=cliente.id_cliente) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalAbonoLabel"><i class="bi bi-cash-stack me-2 text-success"></i>Registrar abono</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Deuda actual de <strong>{{ cliente.nombre_comercial }}</strong>:
+                    <strong class="text-danger">C$ {{ "%.2f"|format(cliente.saldo_dinero) }}</strong>
+                </p>
+                <div class="mb-3">
+                    <label for="abono-monto" class="form-label fw-semibold">Monto (C$)</label>
+                    <input type="number" class="form-control" id="abono-monto" name="monto" required
+                           min="0.01" step="0.01" max="{{ '%.2f'|format(cliente.saldo_dinero) }}">
+                </div>
+                <div class="mb-3">
+                    <label for="abono-metodo" class="form-label fw-semibold">Método de pago</label>
+                    <select class="form-select" id="abono-metodo" name="metodo_pago">
+                        <option value="Efectivo" selected>Efectivo</option>
+                        <option value="Transferencia">Transferencia</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="abono-obs" class="form-label fw-semibold">Observación (opcional)</label>
+                    <input type="text" class="form-control" id="abono-obs" name="observacion" maxlength="255">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success"><i class="bi bi-check2 me-1"></i>Registrar abono</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración de la Empresa{% endblock %}
+
+{% block page_icon %}<i class="bi bi-gear-fill me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Configuración de la Empresa{% endblock %}
+{% block page_subtitle %}Datos fiscales, de contacto y configuración de facturación de Agencia Renacer{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Configuración</li>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('admin.configuracion_actualizar') }}" class="needs-validation" novalidate id="formConfig">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="id_config" value="{{ config.id_config }}">
+
+    <div class="row g-4">
+
+        <!-- ──────────────────────────────────────────────
+             COLUMNA IZQUIERDA: Datos Fiscales + Contacto
+             ────────────────────────────────────────────── -->
+        <div class="col-12 col-xl-8">
+
+            <!-- Card 1: Datos Fiscales -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-building me-2"></i>Datos Fiscales (DGI Nicaragua)
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+
+                        <div class="col-12">
+                            <label for="razon_social" class="form-label fw-semibold">
+                                Razón Social <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="razon_social" name="razon_social"
+                                   value="{{ config.razon_social }}" required placeholder="Ej: Agencia Renacer, S.A.">
+                            <div class="invalid-feedback">La razón social es obligatoria.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="nombre_comercial" class="form-label fw-semibold">Nombre Comercial</label>
+                            <input type="text" class="form-control" id="nombre_comercial" name="nombre_comercial"
+                                   value="{{ config.nombre_comercial }}" placeholder="Ej: Agencia Renacer">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="ruc" class="form-label fw-semibold">
+                                RUC (DGI) <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control font-monospace" id="ruc" name="ruc"
+                                   value="{{ config.ruc }}" required
+                                   placeholder="Ej: J031000000001"
+                                   maxlength="14"
+                                   style="text-transform:uppercase;">
+                            <div class="form-text text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Jurídico: J + 12 dígitos | Natural: 13 dígitos
+                            </div>
+                            <div class="invalid-feedback">Formato de RUC inválido.</div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="actividad_economica" class="form-label fw-semibold">Actividad Económica</label>
+                            <input type="text" class="form-control" id="actividad_economica" name="actividad_economica"
+                                   value="{{ config.actividad_economica or '' }}"
+                                   placeholder="Ej: Distribución Mayorista de Bebidas">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="direccion_matriz" class="form-label fw-semibold">Dirección Matriz</label>
+                            <textarea class="form-control" id="direccion_matriz" name="direccion_matriz"
+                                      rows="2" placeholder="Dirección completa de la empresa">{{ config.direccion_matriz or '' }}</textarea>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Contacto -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-telephone me-2"></i>Información de Contacto
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label for="telefono" class="form-label fw-semibold">Teléfono</label>
+                            <div class="input-group">
+                                <span class="input-group-text text-muted"><i class="bi bi-telephone"></i></span>
+                                <input type="tel" class="form-control" id="telefono" name="telefono"
+                                       value="{{ config.telefono or '' }}" placeholder="+505 2222-0000">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="email" class="form-label fw-semibold">Correo Electrónico</label>
+                            <div class="input-group">
+                                <span class="input-group-text text-muted"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="email" name="email"
+                                       value="{{ config.email or '' }}" placeholder="facturacion@empresa.com">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="fecha_inicio_actividades" class="form-label fw-semibold">
+                                Fecha de Inicio de Actividades
+                            </label>
+                            <input type="date" class="form-control" id="fecha_inicio_actividades"
+                                   name="fecha_inicio_actividades"
+                                   value="{{ config.fecha_inicio_actividades.isoformat() if config.fecha_inicio_actividades else '' }}">
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Facturación -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-receipt-cutoff me-2"></i>Configuración de Facturación
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-center">
+
+                        <div class="col-md-5">
+                            <label for="serie_factura" class="form-label fw-semibold">
+                                Serie de Factura <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control font-monospace" id="serie_factura"
+                                   name="serie_factura"
+                                   value="{{ config.serie_factura }}" required
+                                   placeholder="Ej: B-001"
+                                   style="text-transform:uppercase;">
+                            <div class="form-text text-muted">Prefijo que precede al número correlativo.</div>
+                            <div class="invalid-feedback">La serie de factura es obligatoria.</div>
+                        </div>
+
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Correlativo Actual</label>
+                            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded border">
+                                <div>
+                                    <span class="fs-2 fw-bold text-primary font-monospace">
+                                        {{ '%05d' | format(config.correlativo_actual) }}
+                                    </span>
+                                    <div class="small text-muted mt-1">
+                                        Próxima factura: <strong class="font-monospace text-dark">
+                                            {{ config.serie_factura }}-{{ '%05d' | format(config.correlativo_actual + 1) }}
+                                        </strong>
+                                    </div>
+                                </div>
+                                <div class="ms-auto">
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-2">
+                                        <i class="bi bi-lock-fill me-1"></i>Solo lectura
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="form-text text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                El correlativo lo gestiona el sistema automáticamente. No es editable.
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /col izquierda -->
+
+        <!-- ──────────────────────────────────────────────
+             COLUMNA DERECHA: Logo + Guardar
+             ────────────────────────────────────────────── -->
+        <div class="col-12 col-xl-4">
+
+            <!-- Card: Logo de la Empresa -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-image me-2"></i>Logo de la Empresa
+                    </h6>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <!-- Preview del logo actual -->
+                    <div class="mb-3 p-3 bg-light rounded border d-flex align-items-center justify-content-center"
+                         style="min-height: 140px;" id="previewContainer">
+                        {% if config.logo_path %}
+                        <img src="{{ config.logo_path }}" alt="Logo actual de la empresa"
+                             class="img-fluid" style="max-height:130px;object-fit:contain;"
+                             id="previewLogo">
+                        {% else %}
+                        <div class="text-muted text-center" id="placeholderLogo">
+                            <i class="bi bi-image fs-1 d-block mb-2 text-secondary"></i>
+                            <small>Sin logo configurado</small>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Formulario independiente para subir logo -->
+                    <form method="POST"
+                          action="{{ url_for('admin.configuracion_subir_logo') }}"
+                          enctype="multipart/form-data"
+                          id="formLogo">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <input type="file" class="form-control form-control-sm" id="logo"
+                                   name="logo" accept=".png,.jpg,.jpeg"
+                                   id="inputLogo">
+                            <div class="form-text text-muted mt-1">
+                                JPG o PNG, máximo 2 MB.
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100" id="btnSubirLogo">
+                            <i class="bi bi-upload me-1"></i>Subir Nuevo Logo
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Card: Resumen y Guardar -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="card-title mb-0 fw-bold text-secondary">
+                        <i class="bi bi-info-circle me-2"></i>Resumen del Sistema
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <dl class="row small mb-0">
+                        <dt class="col-6 text-muted">RUC:</dt>
+                        <dd class="col-6 font-monospace text-dark fw-semibold" id="resumenRuc">{{ config.ruc }}</dd>
+                        <dt class="col-6 text-muted">Serie:</dt>
+                        <dd class="col-6 font-monospace text-dark fw-semibold" id="resumenSerie">{{ config.serie_factura }}</dd>
+                        <dt class="col-6 text-muted">Facturas emitidas:</dt>
+                        <dd class="col-6 text-dark fw-semibold">{{ config.correlativo_actual }}</dd>
+                        <dt class="col-6 text-muted">Módulo:</dt>
+                        <dd class="col-6"><span class="badge bg-success-subtle text-success border border-success-subtle">Activo</span></dd>
+                    </dl>
+
+                    <hr>
+
+                    <button type="submit" form="formConfig"
+                            class="btn btn-primary w-100 py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2"
+                            id="btnGuardarConfig">
+                        <i class="bi bi-floppy-fill fs-5"></i>
+                        Guardar Configuración
+                    </button>
+
+                    <a href="{{ url_for('dashboard.index') }}"
+                       class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="bi bi-house me-1"></i>Volver al Dashboard
+                    </a>
+                </div>
+            </div>
+
+        </div><!-- /col derecha -->
+
+    </div><!-- /row -->
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+
+    // ── Preview de logo antes de subir ──
+    const inputLogo = document.getElementById('inputLogo') || document.getElementById('logo');
+    const previewContainer = document.getElementById('previewContainer');
+
+    if (inputLogo) {
+        inputLogo.addEventListener('change', () => {
+            const file = inputLogo.files[0];
+            if (!file) return;
+
+            // Validar tamaño (2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('El archivo supera el tamaño máximo de 2 MB.', 'warning');
+                inputLogo.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewContainer.innerHTML = `
+                    <img src="${e.target.result}" alt="Preview del logo"
+                         class="img-fluid" style="max-height:130px;object-fit:contain;">
+                `;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ── Actualizar resumen en tiempo real ──
+    const inputRuc = document.getElementById('ruc');
+    const inputSerie = document.getElementById('serie_factura');
+    const resumenRuc = document.getElementById('resumenRuc');
+    const resumenSerie = document.getElementById('resumenSerie');
+
+    if (inputRuc) {
+        inputRuc.addEventListener('input', () => {
+            inputRuc.value = inputRuc.value.toUpperCase();
+            if (resumenRuc) resumenRuc.textContent = inputRuc.value || '—';
+        });
+    }
+
+    if (inputSerie) {
+        inputSerie.addEventListener('input', () => {
+            inputSerie.value = inputSerie.value.toUpperCase();
+            if (resumenSerie) resumenSerie.textContent = inputSerie.value || '—';
+        });
+    }
+
+    // ── Confirmación al guardar ──
+    const formConfig = document.getElementById('formConfig');
+    if (formConfig) {
+        formConfig.addEventListener('submit', e => {
+            if (!formConfig.checkValidity()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            formConfig.classList.add('was-validated');
+        });
+    }
+});
+</script>
+{% endblock %}

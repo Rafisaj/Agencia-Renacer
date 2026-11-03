@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Cierre de Ruta — Chofer{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+    --chofer-primary: #0f766e;
+    --chofer-warning: #f59e0b;
+    --chofer-bg:      #f0fdf9;
+    --card-radius:    1rem;
+}
+body { background: var(--chofer-bg) !important; }
+
+/* Card de arqueo */
+.arqueo-card {
+    border: none;
+    border-radius: var(--card-radius);
+    background: #fff;
+    box-shadow: 0 4px 24px rgba(15,118,110,.12);
+}
+
+/* Número grande de resumen */
+.arqueo-num {
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--chofer-primary);
+}
+.arqueo-lbl {
+    font-size: .72rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 600;
+    margin-top: .3rem;
+}
+
+/* Item de la lista de entregas */
+.entrega-item {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+.entrega-item:last-child { border-bottom: none; }
+.entrega-cliente { font-weight: 600; font-size: .9rem; }
+.entrega-hora    { font-size: .73rem; color: #94a3b8; }
+.entrega-monto   { font-weight: 700; color: var(--chofer-primary); white-space: nowrap; }
+
+/* Botón confirmar cierre — GRANDE AMARILLO */
+.btn-confirmar-cierre {
+    min-height: 68px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    border-radius: 1rem;
+    width: 100%;
+    background: var(--chofer-warning);
+    border: none;
+    color: #1e293b;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 6px 20px rgba(245,158,11,.35);
+}
+.btn-confirmar-cierre:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(245,158,11,.5); }
+.btn-confirmar-cierre:active { transform: scale(.97); }
+
+/* Warning banner */
+.cierre-warning {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-radius: var(--card-radius);
+    border-left: 5px solid var(--chofer-warning);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+}
+</style>
+{% endblock %}
+
+{% block page_icon %}<i class="bi bi-flag-fill me-2" style="color:var(--chofer-warning)"></i>{% endblock %}
+{% block page_title %}Cierre de Ruta{% endblock %}
+{% block page_subtitle %}Arqueo del día antes de confirmar el cierre{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('chofer.mi_ruta') }}" class="btn btn-outline-secondary" id="btn-volver-ruta">
+    <i class="bi bi-arrow-left me-1"></i>Volver a Mi Ruta
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# ── AVISO ── #}
+<div class="cierre-warning mb-4">
+    <div class="fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>¿Estás seguro de cerrar la ruta?</div>
+    <div style="font-size:.88rem;margin-top:.3rem">
+        Una vez cerrada, no podrás registrar más entregas para hoy.
+        Verifica que el resumen esté correcto antes de confirmar.
+    </div>
+</div>
+
+<div class="row g-4">
+
+    {# ── RESUMEN NUMÉRICO ── #}
+    <div class="col-12 col-md-4">
+        <div class="arqueo-card card p-4 text-center mb-3">
+            <div class="arqueo-num">{{ entregas|length }}</div>
+            <div class="arqueo-lbl">Entregas Realizadas</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="arqueo-card card p-4 text-center mb-3">
+            <div class="arqueo-num" style="font-size:2.2rem;color:#f59e0b">
+                C${{ '{:,.0f}'.format(total_recaudado) }}
+            </div>
+            <div class="arqueo-lbl">Total Recaudado</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="arqueo-card card p-4 text-center mb-3">
+            <div class="arqueo-num" style="color:#a855f7">—</div>
+            <div class="arqueo-lbl">Envases Recolectados</div>
+        </div>
+    </div>
+
+    {# ── INFO DEL VEHÍCULO ── #}
+    <div class="col-12">
+        <div class="arqueo-card card p-3 mb-1 d-flex flex-row align-items-center gap-3"
+             style="border-left:5px solid var(--chofer-primary)">
+            <i class="bi bi-truck fs-2" style="color:var(--chofer-primary)"></i>
+            <div>
+                <div class="fw-bold">{{ ruta.vehiculo_marca }} {{ ruta.vehiculo_modelo }}</div>
+                <div class="text-muted" style="font-size:.85rem">
+                    Placa: <strong>{{ ruta.vehiculo_placa }}</strong> &nbsp;|&nbsp;
+                    Inicio: <strong>{{ ruta.hora_inicio.strftime('%H:%M') if ruta.hora_inicio else '--:--' }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ── DETALLE DE ENTREGAS ── #}
+    <div class="col-12">
+        <div class="arqueo-card card">
+            <div class="card-header bg-white border-bottom py-3 px-4">
+                <h6 class="fw-bold mb-0" style="font-size:.85rem;text-transform:uppercase;letter-spacing:.06em">
+                    <i class="bi bi-list-check me-2"></i>Detalle de Entregas ({{ entregas|length }})
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                {% if entregas %}
+                    {% for e in entregas %}
+                    <div class="entrega-item">
+                        <div>
+                            <div class="entrega-cliente">{{ e.cliente_nombre }}</div>
+                            <div class="entrega-hora">
+                                <i class="bi bi-clock me-1"></i>
+                                {{ e.fecha_hora.strftime('%H:%M') if e.fecha_hora else '' }}
+                            </div>
+                        </div>
+                        <div class="entrega-monto">
+                            C${{ '{:,.2f}'.format(e.monto_cobrado or 0) }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {# Total al final #}
+                    <div class="entrega-item" style="background:#f8fafc">
+                        <div class="fw-bold text-dark">TOTAL</div>
+                        <div class="fw-bold fs-5" style="color:var(--chofer-primary)">
+                            C${{ '{:,.2f}'.format(total_recaudado) }}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+                        No hay entregas registradas en esta ruta
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ── FORMULARIO DE CONFIRMACIÓN ── #}
+    <div class="col-12 col-md-8 mx-auto">
+        <div class="arqueo-card card p-4">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-check2-circle me-2 text-success"></i>Confirmar Cierre de Ruta
+            </h6>
+            <p class="text-muted mb-4" style="font-size:.9rem">
+                Al confirmar, la ruta quedará cerrada. Entrega el dinero recaudado
+                (<strong>C${{ '{:,.2f}'.format(total_recaudado) }}</strong>) al administrador.
+            </p>
+
+            <form action="{{ url_for('chofer.confirmar_cierre') }}" method="POST" id="form-cierre">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-confirmar-cierre btn mb-3" id="btn-confirmar-cierre">
+                    <i class="bi bi-flag-fill me-2"></i>Confirmar Cierre de Ruta
+                </button>
+                <a href="{{ url_for('chofer.mi_ruta') }}"
+                   class="btn btn-outline-secondary btn-lg w-100 py-3"
+                   style="border-radius:.75rem" id="btn-cancelar-cierre">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar — Seguir Trabajando
+                </a>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('form-cierre').addEventListener('submit', function () {
+    const btn = document.getElementById('btn-confirmar-cierre');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Cerrando ruta…';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Facturas Fiscales{% endblock %}
+
+{% block page_icon %}<i class="bi bi-receipt-cutoff me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Facturación Fiscal DGI{% endblock %}
+{% block page_subtitle %}Registro correlativo de comprobantes fiscales emitidos y anulados{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Facturas</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+    <i class="bi bi-cart-plus-fill"></i>
+    <span>Nueva Venta</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Card de Filtros -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-3">
+                <form method="GET" action="{{ url_for('facturas.index') }}" class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label for="fecha_inicio" class="form-label small fw-semibold text-secondary">Fecha Inicio</label>
+                        <input type="date" class="form-control form-control-sm" id="fecha_inicio" name="fecha_inicio" value="{{ fecha_inicio or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="fecha_fin" class="form-label small fw-semibold text-secondary">Fecha Fin</label>
+                        <input type="date" class="form-control form-control-sm" id="fecha_fin" name="fecha_fin" value="{{ fecha_fin or '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="estado" class="form-label small fw-semibold text-secondary">Estado Fiscal</label>
+                        <select class="form-select form-select-sm" id="estado" name="estado">
+                            <option value="">-- Todos los estados --</option>
+                            <option value="EMITIDA" {% if estado_seleccionado == 'EMITIDA' %}selected{% endif %}>Emitida (Válida)</option>
+                            <option value="ANULADA" {% if estado_seleccionado == 'ANULADA' %}selected{% endif %}>Anulada</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-funnel me-1"></i>Filtrar
+                        </button>
+                        {% if fecha_inicio or fecha_fin or estado_seleccionado %}
+                        <a href="{{ url_for('facturas.index') }}" class="btn btn-sm btn-outline-secondary" title="Limpiar Filtros">
+                            <i class="bi bi-x-circle"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Principal de Facturas -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-list-check me-2"></i>Comprobantes Fiscales
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    Total: {{ facturas|length }} facturas
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaFacturas">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>N° Factura</th>
+                                <th>Fecha Emisión</th>
+                                <th>Cliente / RUC</th>
+                                <th class="text-end">Subtotal (C$)</th>
+                                <th class="text-end">IVA 15% (C$)</th>
+                                <th class="text-end">Total (C$)</th>
+                                <th class="text-center">Método Pago</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center" style="width: 120px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in facturas %}
+                            <tr class="{% if f.estado == 'ANULADA' %}table-light opacity-75{% endif %}">
+                                <td>
+                                    <span class="font-monospace fw-bold {% if f.estado == 'ANULADA' %}text-decoration-line-through text-danger{% else %}text-primary{% endif %}">
+                                        {{ f.numero_factura }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ f.fecha_emision.strftime('%d/%m/%Y') if f.fecha_emision else '-' }}</div>
+                                    <small class="text-muted">{{ f.fecha_emision.strftime('%H:%M') if f.fecha_emision else '' }}</small>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ f.cliente_nombre }}</div>
+                                    <small class="text-muted font-monospace">{{ f.cliente_ruc }}</small>
+                                </td>
+                                <td class="text-end text-muted">
+                                    C$ {{ "%.2f"|format(f.subtotal) }}
+                                </td>
+                                <td class="text-end text-muted">
+                                    C$ {{ "%.2f"|format(f.iva_monto) }}
+                                </td>
+                                <td class="text-end fw-bold">
+                                    {% if f.estado == 'ANULADA' %}
+                                    <span class="text-muted text-decoration-line-through">C$ {{ "%.2f"|format(f.total) }}</span>
+                                    {% else %}
+                                    <span class="text-success">C$ {{ "%.2f"|format(f.total) }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">{{ f.metodo_pago }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if f.estado == 'ANULADA' %}
+                                    <span class="badge bg-danger">Anulada</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Emitida</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('facturas.ver', id_factura=f.id_factura) }}" 
+                                           class="btn btn-outline-primary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Ver Factura">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('facturas.imprimir', id_factura=f.id_factura) }}" 
+                                           target="_blank"
+                                           class="btn btn-outline-secondary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Imprimir PDF">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="bi bi-receipt-cutoff fs-2 d-block mb-2 text-secondary"></i>
+                                    No se encontraron comprobantes fiscales para el criterio seleccionado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

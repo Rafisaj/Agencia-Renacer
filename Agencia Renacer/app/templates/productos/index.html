@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Catálogo de Productos{% endblock %}
+
+{% block page_icon %}<i class="bi bi-box-seam me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Catálogo de Productos{% endblock %}
+{% block page_subtitle %}Gestión de inventario, precios y envases retornables{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Productos</li>
+{% endblock %}
+
+{% block page_actions %}
+{% if tiene_rol('Admin', 'Bodeguero') %}
+<div class="d-flex gap-2">
+    <a href="{{ url_for('productos.categorias') }}" class="btn btn-outline-primary d-flex align-items-center gap-2 shadow-sm">
+        <i class="bi bi-tags-fill"></i>
+        <span>Categorías</span>
+    </a>
+    <a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span>Nuevo Producto</span>
+    </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- Card de Filtros -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-3">
+                <form method="GET" action="{{ url_for('productos.index') }}" class="row g-3 align-items-center">
+                    <div class="col-auto">
+                        <label for="filtroCategoria" class="col-form-label fw-semibold text-secondary">
+                            <i class="bi bi-funnel me-1"></i>Filtrar por Categoría:
+                        </label>
+                    </div>
+                    <div class="col-auto">
+                        <select name="categoria" id="filtroCategoria" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">-- Todas las Categorías --</option>
+                            {% for cat in categorias %}
+                            <option value="{{ cat.id_categoria }}" {% if categoria_seleccionada == cat.id_categoria %}selected{% endif %}>
+                                {{ cat.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if categoria_seleccionada %}
+                    <div class="col-auto">
+                        <a href="{{ url_for('productos.index') }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>Limpiar Filtro
+                        </a>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Principal de Productos -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-grid-3x3-gap me-2"></i>Inventario en Bodega
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    Total: {{ productos|length }} items
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaProductos">
+                        <thead class="table-light text-secondary">
+                            <tr>
+                                <th style="width: 100px;">Código</th>
+                                <th>Nombre / Descripción</th>
+                                <th>Categoría</th>
+                                <th class="text-end">Precio Venta</th>
+                                <th class="text-end">Garantía Envase</th>
+                                <th class="text-center">Stock Bodega</th>
+                                <th class="text-center" style="width: 130px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in productos %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-light text-dark border font-monospace fw-bold">
+                                        {{ p.codigo }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ p.nombre }}</div>
+                                    {% if p.descripcion %}
+                                    <small class="text-muted text-truncate d-inline-block" style="max-width: 250px;">
+                                        {{ p.descripcion }}
+                                    </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill bg-info text-dark">
+                                        {{ p.categoria_nombre }}
+                                    </span>
+                                    {% if p.es_retornable %}
+                                    <span class="badge rounded-pill bg-primary ms-1" data-bs-toggle="tooltip" title="Control de envase retornable activo">
+                                        <i class="bi bi-arrow-repeat"></i> Retornable
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold text-success">
+                                    C$ {{ "%.2f"|format(p.precio_venta) }}
+                                </td>
+                                <td class="text-end text-muted">
+                                    {% if p.valor_garantia_envase > 0 %}
+                                    <span class="text-primary fw-semibold">C$ {{ "%.2f"|format(p.valor_garantia_envase) }}</span>
+                                    {% else %}
+                                    <span>-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if p.stock_bodega > 10 %}
+                                    <span class="badge bg-success px-2 py-1 shadow-sm">
+                                        <i class="bi bi-check-circle me-1"></i>{{ p.stock_bodega }} (Óptimo)
+                                    </span>
+                                    {% elif p.stock_bodega >= 5 %}
+                                    <span class="badge bg-warning text-dark px-2 py-1 shadow-sm">
+                                        <i class="bi bi-exclamation-circle me-1"></i>{{ p.stock_bodega }} (Medio)
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger px-2 py-1 shadow-sm">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>{{ p.stock_bodega }} (Crítico)
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        {% if tiene_rol('Admin', 'Bodeguero') %}
+                                        <a href="{{ url_for('productos.editar', id_producto=p.id_producto) }}" 
+                                           class="btn btn-outline-warning" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Editar producto">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        {% endif %}
+                                        {% if tiene_rol('Admin') %}
+                                        <button type="button" 
+                                                class="btn btn-outline-danger" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#modalEliminar"
+                                                data-id="{{ p.id_producto }}"
+                                                data-nombre="{{ p.nombre }}"
+                                                data-codigo="{{ p.codigo }}"
+                                                title="Desactivar producto">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+                                    No se encontraron productos registrados en esta categoría.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación -->
+<div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="modalEliminarLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirmar Desactivación
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEliminar" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <p>¿Estás seguro de que deseas desactivar el siguiente producto del catálogo?</p>
+                    <div class="alert alert-light border p-3">
+                        <div class="fw-bold text-dark fs-6" id="modalNombreProducto"></div>
+                        <small class="text-muted">Código: <span id="modalCodigoProducto" class="font-monospace fw-semibold"></span></small>
+                    </div>
+                    <small class="text-muted d-block">
+                        <i class="bi bi-info-circle me-1"></i>El producto no se borrará físicamente para proteger la integridad histórica de ventas y reportes.
+                    </small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger d-flex align-items-center gap-1">
+                        <i class="bi bi-trash"></i> Desactivar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEliminar = document.getElementById('modalEliminar');
+    if (modalEliminar) {
+        modalEliminar.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+            const nombre = button.getAttribute('data-nombre');
+            const codigo = button.getAttribute('data-codigo');
+
+            document.getElementById('modalNombreProducto').textContent = nombre;
+            document.getElementById('modalCodigoProducto').textContent = codigo;
+            document.getElementById('formEliminar').action = `/productos/eliminar/${id}`;
+        });
+    }
+});
+</script>
+{% endblock %}

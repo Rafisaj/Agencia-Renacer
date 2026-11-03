@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Ventas y Movimientos{% endblock %}
+
+{% block page_icon %}<i class="bi bi-receipt me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Historial de Ventas y Movimientos{% endblock %}
+{% block page_subtitle %}Registro de transacciones comerciales, emisiones fiscales y control de envases{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Ventas</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('ventas.nueva_venta') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+    <i class="bi bi-plus-circle-fill"></i>
+    <span>Nueva Venta</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-journal-check me-2"></i>Movimientos Registrados
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    Total: {{ movimientos|length }} registros
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaHistorialVentas">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Fecha / Hora</th>
+                                <th>N° Factura</th>
+                                <th>Cliente / RUC</th>
+                                <th>Tipo</th>
+                                <th class="text-center">Envases (Ent / Rec)</th>
+                                <th class="text-end">Total Facturado</th>
+                                <th class="text-center">Método Pago</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center" style="width: 120px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in movimientos %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-dark">
+                                        {{ m.fecha_hora.strftime('%d/%m/%Y') if m.fecha_hora else '-' }}
+                                    </div>
+                                    <small class="text-muted">
+                                        {{ m.fecha_hora.strftime('%H:%M:%S') if m.fecha_hora else '' }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if m.numero_factura %}
+                                    <span class="font-monospace fw-bold text-primary">
+                                        {{ m.numero_factura }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted font-monospace">MOV-{{ m.id_movimiento }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">
+                                        <a href="{{ url_for('clientes.ver', id_cliente=m.id_cliente) }}" class="text-decoration-none text-dark hover-primary">
+                                            {{ m.cliente_nombre }}
+                                        </a>
+                                    </div>
+                                    {% if m.cliente_ruc %}
+                                    <small class="text-muted font-monospace">{{ m.cliente_ruc }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if m.tipo_movimiento == 'VENTA' %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-cart-check me-1"></i>Venta
+                                    </span>
+                                    {% elif m.tipo_movimiento == 'RECOLECCION' %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Recolección
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ m.tipo_movimiento }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger-subtle text-danger" title="Envases entregados (préstamo)">
+                                        +{{ m.envases_entregados }}
+                                    </span>
+                                    <span class="badge bg-success-subtle text-success ms-1" title="Envases recolectados (devolución)">
+                                        -{{ m.envases_recolectados }}
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold">
+                                    {% if m.total_factura %}
+                                    <span class="text-success">C$ {{ "%.2f"|format(m.total_factura) }}</span>
+                                    {% else %}
+                                    <span class="text-muted">C$ 0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if m.metodo_pago == 'Crédito' %}
+                                    <span class="badge bg-warning text-dark border border-warning-subtle">
+                                        <i class="bi bi-credit-card me-1"></i>Crédito
+                                    </span>
+                                    {% elif m.metodo_pago == 'Transferencia' %}
+                                    <span class="badge bg-info text-dark">
+                                        <i class="bi bi-bank me-1"></i>Transf.
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark border">
+                                        <i class="bi bi-cash me-1"></i>Efectivo
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success-subtle text-success">
+                                        {{ m.estado or 'COMPLETADO' }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('ventas.ver', id_movimiento=m.id_movimiento) }}" 
+                                           class="btn btn-outline-primary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Ver detalle de la transacción">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('ventas.factura', id_movimiento=m.id_movimiento) }}" 
+                                           class="btn btn-outline-secondary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Ver / Imprimir Factura DGI">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="bi bi-receipt-cutoff fs-2 d-block mb-2 text-secondary"></i>
+                                    No hay ventas registradas aún.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

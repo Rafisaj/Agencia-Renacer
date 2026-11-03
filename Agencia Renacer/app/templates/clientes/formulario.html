@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block page_icon %}
+<i class="bi bi-{% if modo == 'nuevo' %}person-plus{% else %}pencil-square{% endif %} me-2 text-primary"></i>
+{% endblock %}
+
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}
+{% if modo == 'nuevo' %}
+Registrar nuevo punto de venta, pulpería o cliente en el sistema
+{% else %}
+Actualizar datos de contacto, condiciones comerciales y límites de crédito
+{% endif %}
+{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('clientes.index') }}">Clientes</a></li>
+<li class="breadcrumb-item active" aria-current="page">{% if modo == 'nuevo' %}Nuevo{% else %}Editar{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-9 col-xl-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-person-vcard me-2"></i>Ficha de Datos del Cliente
+                </h6>
+                <span class="badge {% if modo == 'nuevo' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                    Modo: {{ modo|capitalize }}
+                </span>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" 
+                      action="{% if modo == 'nuevo' %}{{ url_for('clientes.nuevo') }}{% else %}{{ url_for('clientes.editar', id_cliente=cliente.id_cliente) }}{% endif %}" 
+                      id="formCliente" 
+                      class="needs-validation" 
+                      novalidate>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="row g-3">
+                        <!-- Identificación y Contacto -->
+                        <div class="col-md-7">
+                            <label for="nombre_comercial" class="form-label fw-semibold">
+                                Nombre Comercial / Negocio <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-shop"></i></span>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="nombre_comercial" 
+                                       name="nombre_comercial" 
+                                       placeholder="Ej: Pulpería La Bendición" 
+                                       value="{{ cliente.nombre_comercial if cliente else '' }}" 
+                                       required 
+                                       maxlength="150">
+                                <div class="invalid-feedback">El nombre comercial o razón social es obligatorio.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="ruc_cedula" class="form-label fw-semibold">
+                                RUC o Cédula <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-card-heading"></i></span>
+                                <input type="text" 
+                                       class="form-control text-uppercase font-monospace" 
+                                       id="ruc_cedula" 
+                                       name="ruc_cedula" 
+                                       placeholder="Ej: J0310000000000 ó 001-000000-0000A" 
+                                       value="{{ cliente.ruc_cedula if cliente else '' }}" 
+                                       required 
+                                       maxlength="30">
+                                <div class="invalid-feedback">Ingrese el número de RUC o Cédula.</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="nombre_contacto" class="form-label fw-semibold">
+                                Persona de Contacto
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="nombre_contacto" 
+                                       name="nombre_contacto" 
+                                       placeholder="Ej: Juan Pérez" 
+                                       value="{{ cliente.nombre_contacto if cliente else '' }}" 
+                                       maxlength="100">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="telefono" class="form-label fw-semibold">
+                                Teléfono / Celular
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="telefono" 
+                                       name="telefono" 
+                                       placeholder="Ej: +505 8888-8888" 
+                                       value="{{ cliente.telefono if cliente else '' }}" 
+                                       maxlength="30">
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="direccion" class="form-label fw-semibold">Dirección del Establecimiento</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-geo-alt"></i></span>
+                                <textarea class="form-control" 
+                                          id="direccion" 
+                                          name="direccion" 
+                                          rows="2" 
+                                          placeholder="Barrio, calle, puntos de referencia para el camión de distribución...">{{ cliente.direccion if cliente else '' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Políticas de Crédito y Envases -->
+                        <div class="col-12 mt-4">
+                            <h6 class="fw-bold text-secondary border-bottom pb-2">
+                                <i class="bi bi-shield-lock me-2"></i>Límites de Crédito y Políticas de Envase
+                            </h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="limite_credito_envases" class="form-label fw-semibold">
+                                Límite de Envases en Préstamo
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-primary"><i class="bi bi-arrow-repeat"></i></span>
+                                <input type="number" 
+                                       min="0" 
+                                       class="form-control" 
+                                       id="limite_credito_envases" 
+                                       name="limite_credito_envases" 
+                                       placeholder="Ej: 30" 
+                                       value="{{ cliente.limite_credito_envases if cliente else '0' }}">
+                                <span class="input-group-text bg-light text-muted">unidades</span>
+                            </div>
+                            <small class="text-muted">Máxima cantidad de botellas retornables que puede deber a la vez.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="limite_credito_dinero" class="form-label fw-semibold">
+                                Límite de Crédito Financiero (C$)
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-success fw-bold">C$</span>
+                                <input type="number" 
+                                       step="0.01" 
+                                       min="0" 
+                                       class="form-control text-end" 
+                                       id="limite_credito_dinero" 
+                                       name="limite_credito_dinero" 
+                                       placeholder="0.00" 
+                                       value="{{ "%.2f"|format(cliente.limite_credito_dinero) if cliente else '0.00' }}">
+                            </div>
+                            <small class="text-muted">Monto monetario máximo para ventas al crédito.</small>
+                        </div>
+
+                        {% if modo == 'nuevo' %}
+                        <!-- Saldos Iniciales (Opcional en alta) -->
+                        <div class="col-md-6 mt-3">
+                            <label for="saldo_envases" class="form-label fw-semibold text-muted">
+                                Saldo Inicial de Envases Adeudados
+                            </label>
+                            <input type="number" 
+                                   min="0" 
+                                   class="form-control" 
+                                   id="saldo_envases" 
+                                   name="saldo_envases" 
+                                   value="0">
+                            <small class="text-muted">Si el cliente ya tiene envases en su local al momento del alta.</small>
+                        </div>
+
+                        <div class="col-md-6 mt-3">
+                            <label for="saldo_dinero" class="form-label fw-semibold text-muted">
+                                Saldo Inicial Deuda Monetaria (C$)
+                            </label>
+                            <input type="number" 
+                                   step="0.01" 
+                                   min="0" 
+                                   class="form-control text-end" 
+                                   id="saldo_dinero" 
+                                   name="saldo_dinero" 
+                                   value="0.00">
+                        </div>
+                        {% endif %}
+
+                        {% if modo == 'editar' %}
+                        <div class="col-12 mt-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" 
+                                       type="checkbox" 
+                                       role="switch" 
+                                       id="estado" 
+                                       name="estado" 
+                                       value="1" 
+                                       {% if cliente and cliente.estado %}checked{% endif %}>
+                                <label class="form-check-label fw-medium" for="estado">
+                                    Cliente Activo en Cartera Comercial
+                                </label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                        <a href="{{ url_for('clientes.index') }}" class="btn btn-secondary px-4">
+                            <i class="bi bi-x-circle me-1"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-success px-4 d-flex align-items-center gap-1 shadow-sm">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>{% if modo == 'nuevo' %}Guardar Cliente{% else %}Guardar Cambios{% endif %}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    'use strict';
+    const form = document.getElementById('formCliente');
+    if (form) {
+        form.addEventListener('submit', event => {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    }
+})();
+</script>
+{% endblock %}

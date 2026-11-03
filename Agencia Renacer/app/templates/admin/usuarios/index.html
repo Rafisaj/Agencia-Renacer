@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block page_icon %}<i class="bi bi-people-fill me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Gestión de Usuarios{% endblock %}
+{% block page_subtitle %}Administración de cuentas de acceso, roles y permisos del sistema{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.configuracion_index') }}">Administración</a></li>
+<li class="breadcrumb-item active" aria-current="page">Usuarios</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('admin.usuario_nuevo') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm" id="btn-nuevo-usuario">
+    <i class="bi bi-person-plus-fill"></i>
+    <span>Nuevo Usuario</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- ── KPIs rápidos ── -->
+    <div class="col-12">
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-2 fw-bold text-primary">{{ usuarios | length }}</div>
+                    <small class="text-muted">Total Usuarios</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-2 fw-bold text-success">{{ usuarios | selectattr('activo') | list | length }}</div>
+                    <small class="text-muted">Activos</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-2 fw-bold text-danger">{{ usuarios | rejectattr('activo') | list | length }}</div>
+                    <small class="text-muted">Inactivos</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-2 fw-bold text-warning">{{ usuarios | selectattr('nombre_rol', 'equalto', 'Admin') | list | length }}</div>
+                    <small class="text-muted">Administradores</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Tabla de Usuarios ── -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-list-check me-2"></i>Directorio de Usuarios del Sistema
+                </h6>
+                <span class="badge bg-light text-dark border">{{ usuarios | length }} usuarios</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaUsuarios">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Usuario / Nombre</th>
+                                <th class="text-center">Rol</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center d-none d-md-table-cell">Creado</th>
+                                <th class="text-center" style="width: 160px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in usuarios %}
+                            <tr id="fila-usuario-{{ u.id_usuario }}">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="user-avatar-md d-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0"
+                                             style="width:40px;height:40px;font-size:.9rem;
+                                             background: {% if u.nombre_rol == 'Admin' %}var(--bs-primary){% elif u.nombre_rol == 'Vendedor' %}#198754{% elif u.nombre_rol == 'Bodeguero' %}#fd7e14{% else %}#6c757d{% endif %};">
+                                            {{ u.nombre_completo[0] | upper }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold text-dark">{{ u.nombre_completo }}</div>
+                                            <small class="text-muted font-monospace">
+                                                <i class="bi bi-at me-1"></i>{{ u.nombre_usuario }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    {% if u.nombre_rol == 'Admin' %}
+                                    <span class="badge bg-primary px-2 py-1">
+                                        <i class="bi bi-shield-fill-check me-1"></i>Admin
+                                    </span>
+                                    {% elif u.nombre_rol == 'Vendedor' %}
+                                    <span class="badge bg-success px-2 py-1">
+                                        <i class="bi bi-cart-fill me-1"></i>Vendedor
+                                    </span>
+                                    {% elif u.nombre_rol == 'Bodeguero' %}
+                                    <span class="badge px-2 py-1" style="background-color:#fd7e14;">
+                                        <i class="bi bi-boxes me-1"></i>Bodeguero
+                                    </span>
+                                    {% elif u.nombre_rol == 'Chofer' %}
+                                    <span class="badge bg-secondary px-2 py-1">
+                                        <i class="bi bi-truck me-1"></i>Chofer
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-light text-dark border px-2 py-1">
+                                        {{ u.nombre_rol }}
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if u.activo %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Activo
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                                        <i class="bi bi-x-circle-fill me-1"></i>Inactivo
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center text-muted small d-none d-md-table-cell">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    {{ u.get('fecha_creacion', '—') }}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <!-- Editar -->
+                                        <a href="{{ url_for('admin.usuario_editar', id_usuario=u.id_usuario) }}"
+                                           class="btn btn-outline-primary" title="Editar usuario"
+                                           id="btn-editar-{{ u.id_usuario }}">
+                                            <i class="bi bi-pencil-fill"></i>
+                                        </a>
+
+                                        <!-- Cambiar Password (abre modal) -->
+                                        <button type="button" class="btn btn-outline-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalCambiarPassword"
+                                                data-usuario-id="{{ u.id_usuario }}"
+                                                data-usuario-nombre="{{ u.nombre_completo }}"
+                                                title="Cambiar contraseña"
+                                                id="btn-pwd-{{ u.id_usuario }}">
+                                            <i class="bi bi-key-fill"></i>
+                                        </button>
+
+                                        <!-- Desactivar -->
+                                        {% if u.activo %}
+                                        <form method="POST"
+                                              action="{{ url_for('admin.usuario_desactivar', id_usuario=u.id_usuario) }}"
+                                              class="d-inline form-desactivar"
+                                              data-nombre="{{ u.nombre_completo }}"
+                                              id="form-desactivar-{{ u.id_usuario }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-outline-danger"
+                                                    title="Desactivar usuario"
+                                                    id="btn-desactivar-{{ u.id_usuario }}">
+                                                <i class="bi bi-person-x-fill"></i>
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <button class="btn btn-outline-secondary" disabled title="Usuario ya inactivo">
+                                            <i class="bi bi-person-x"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    <i class="bi bi-people fs-1 d-block mb-2 text-secondary"></i>
+                                    No hay usuarios registrados.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ── Modal Cambiar Contraseña ── -->
+<div class="modal fade" id="modalCambiarPassword" tabindex="-1" aria-labelledby="modalCambiarPasswordLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning-subtle border-bottom">
+                <h5 class="modal-title fw-bold" id="modalCambiarPasswordLabel">
+                    <i class="bi bi-key-fill me-2 text-warning"></i>Cambiar Contraseña
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="POST" action="" id="formCambiarPassword" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <p class="text-muted mb-4">
+                        Cambiando contraseña de:
+                        <strong id="modalNombreUsuario" class="text-dark">—</strong>
+                    </p>
+
+                    <div class="mb-3">
+                        <label for="nueva_password" class="form-label fw-semibold">
+                            Nueva Contraseña <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="nueva_password"
+                                   name="nueva_password" minlength="6" required
+                                   placeholder="Mínimo 6 caracteres">
+                            <button class="btn btn-outline-secondary" type="button" id="btnTogglePwd1"
+                                    title="Mostrar/ocultar">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div class="invalid-feedback">La contraseña debe tener al menos 6 caracteres.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirmar_password" class="form-label fw-semibold">
+                            Confirmar Contraseña <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="confirmar_password"
+                                   name="confirmar_password" minlength="6" required
+                                   placeholder="Repita la contraseña">
+                            <button class="btn btn-outline-secondary" type="button" id="btnTogglePwd2"
+                                    title="Mostrar/ocultar">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div id="feedbackConfirmar" class="form-text text-danger d-none">
+                            <i class="bi bi-exclamation-circle me-1"></i>Las contraseñas no coinciden.
+                        </div>
+                    </div>
+
+                    <!-- Indicador de fortaleza -->
+                    <div class="mt-2">
+                        <small class="text-muted d-block mb-1">Fortaleza:</small>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar" id="barraFortaleza" role="progressbar"
+                                 style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                        <small id="textoFortaleza" class="text-muted"></small>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning fw-bold" id="btnConfirmarPassword">
+                        <i class="bi bi-check2-circle me-1"></i>Actualizar Contraseña
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+
+    // ── Confirmación de desactivación ──
+    document.querySelectorAll('.form-desactivar').forEach(form => {
+        form.addEventListener('submit', e => {
+            const nombre = form.dataset.nombre || 'este usuario';
+            if (!confirm(`¿Está seguro de desactivar al usuario "${nombre}"?\nNo podrá iniciar sesión hasta que sea reactivado.`)) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // ── Modal: inyectar datos del usuario ──
+    const modalEl = document.getElementById('modalCambiarPassword');
+    const formPwd = document.getElementById('formCambiarPassword');
+    const modalNombre = document.getElementById('modalNombreUsuario');
+
+    if (modalEl) {
+        modalEl.addEventListener('show.bs.modal', e => {
+            const btn = e.relatedTarget;
+            const userId = btn.dataset.usuarioId;
+            const nombre = btn.dataset.usuarioNombre;
+
+            modalNombre.textContent = nombre;
+            formPwd.action = `/admin/usuarios/cambiar-password/${userId}`;
+
+            // Limpiar campos al abrir
+            document.getElementById('nueva_password').value = '';
+            document.getElementById('confirmar_password').value = '';
+            document.getElementById('feedbackConfirmar').classList.add('d-none');
+            document.getElementById('barraFortaleza').style.width = '0%';
+            document.getElementById('textoFortaleza').textContent = '';
+        });
+    }
+
+    // ── Toggle mostrar/ocultar contraseña ──
+    function togglePwd(inputId, btnId) {
+        const input = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (!input || !btn) return;
+        btn.addEventListener('click', () => {
+            const isText = input.type === 'text';
+            input.type = isText ? 'password' : 'text';
+            btn.querySelector('i').className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+        });
+    }
+    togglePwd('nueva_password', 'btnTogglePwd1');
+    togglePwd('confirmar_password', 'btnTogglePwd2');
+
+    // ── Indicador de fortaleza ──
+    const inputPwd = document.getElementById('nueva_password');
+    const inputConf = document.getElementById('confirmar_password');
+    const barra = document.getElementById('barraFortaleza');
+    const texto = document.getElementById('textoFortaleza');
+    const feedbackConf = document.getElementById('feedbackConfirmar');
+
+    if (inputPwd) {
+        inputPwd.addEventListener('input', () => {
+            const val = inputPwd.value;
+            let score = 0;
+            if (val.length >= 6)  score += 25;
+            if (val.length >= 10) score += 25;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 25;
+            if (/[0-9]/.test(val) || /[^A-Za-z0-9]/.test(val)) score += 25;
+
+            barra.style.width = score + '%';
+            barra.setAttribute('aria-valuenow', score);
+
+            if (score <= 25) {
+                barra.className = 'progress-bar bg-danger';
+                texto.textContent = 'Débil';
+                texto.className = 'text-danger small';
+            } else if (score <= 50) {
+                barra.className = 'progress-bar bg-warning';
+                texto.textContent = 'Moderada';
+                texto.className = 'text-warning small';
+            } else if (score <= 75) {
+                barra.className = 'progress-bar bg-info';
+                texto.textContent = 'Buena';
+                texto.className = 'text-info small';
+            } else {
+                barra.className = 'progress-bar bg-success';
+                texto.textContent = 'Fuerte';
+                texto.className = 'text-success small';
+            }
+
+            verificarCoincidencia();
+        });
+    }
+
+    if (inputConf) {
+        inputConf.addEventListener('input', verificarCoincidencia);
+    }
+
+    function verificarCoincidencia() {
+        if (!inputPwd || !inputConf || !feedbackConf) return;
+        if (inputConf.value && inputPwd.value !== inputConf.value) {
+            feedbackConf.classList.remove('d-none');
+        } else {
+            feedbackConf.classList.add('d-none');
+        }
+    }
+
+    // Bloquear submit si no coinciden
+    if (formPwd) {
+        formPwd.addEventListener('submit', e => {
+            const pwd = document.getElementById('nueva_password').value;
+            const conf = document.getElementById('confirmar_password').value;
+            if (pwd !== conf) {
+                e.preventDefault();
+                feedbackConf.classList.remove('d-none');
+                inputConf.focus();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

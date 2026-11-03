@@ -1,0 +1,38 @@
+# =============================================================================
+# requirements.txt - Sistema Agencia Renacer
+# Python 3.x | Flask | SQL Server 2022
+# =============================================================================
+
+# --- Framework Principal ---
+Flask==3.0.3
+
+# --- Conexión a Base de Datos SQL Server ---
+pyodbc==5.1.0
+
+# --- Variables de Entorno ---
+python-dotenv==1.0.1
+
+# --- Seguridad y Autenticación ---
+Flask-Login==0.6.3
+Werkzeug==3.0.3          # Incluye generadores de hash para contraseñas
+
+# --- Formularios (opcional, para validación server-side) ---
+Flask-WTF==1.2.1
+WTForms==3.1.2
+
+# --- Utilidades ---
+python-dateutil==2.9.0
+
+# --- Servidor WSGI para producción (opcional) ---
+# gunicorn==22.0.0         # Solo Linux/Mac. En Windows usar waitress.
+waitress==3.0.0
+
+# --- Exportación de reportes (Fase 5) ---
+reportlab==4.2.2          # Para generación de PDF
+openpyxl==3.1.5           # Para exportación a Excel
+
+# --- Validación de imágenes subidas (logo de la empresa) ---
+pillow>=10.0
+
+# --- Pruebas automáticas ---
+pytest>=8.0

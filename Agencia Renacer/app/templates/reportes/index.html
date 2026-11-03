@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Centro de Reportes Gerenciales{% endblock %}
+
+{% block page_icon %}<i class="bi bi-bar-chart-line-fill me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Centro de Reportes Gerenciales{% endblock %}
+{% block page_subtitle %}Auditoría fiscal, control de envases en calle y valorización de inventario{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Reportes</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+{% if tiene_rol('Admin', 'Vendedor') %}
+    <!-- Card 1: Ventas del Día y Período -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="p-3 bg-primary-subtle text-primary rounded-3 fs-3">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Ventas y Facturación</h5>
+                        <small class="text-muted">Reporte Fiscal DGI</small>
+                    </div>
+                </div>
+                <p class="text-muted small flex-grow-1">
+                    Consolidado de ventas gravadas, desglose de IVA del 15%, métodos de pago y comprobantes anulados por rango de fechas.
+                </p>
+                <a href="{{ url_for('reportes.ventas_dia') }}" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 mt-2">
+                    <span>Generar Reporte</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Envases en Calle -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="p-3 bg-danger-subtle text-danger rounded-3 fs-3">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Envases en Calle</h5>
+                        <small class="text-muted">Control de Activos Retornables</small>
+                    </div>
+                </div>
+                <p class="text-muted small flex-grow-1">
+                    Auditoría de botellas prestadas a clientes, saldos deudores, días de rotación y detección de límites de crédito excedidos.
+                </p>
+                <a href="{{ url_for('reportes.envases_calle') }}" class="btn btn-danger d-flex align-items-center justify-content-center gap-2 mt-2">
+                    <span>Generar Reporte</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+{% endif %}
+{% if tiene_rol('Admin', 'Bodeguero') %}
+    <!-- Card 3: Inventario y Valorización -->
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="p-3 bg-success-subtle text-success rounded-3 fs-3">
+                        <i class="bi bi-boxes"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">Inventario y Stock</h5>
+                        <small class="text-muted">Valorización Financiera</small>
+                    </div>
+                </div>
+                <p class="text-muted small flex-grow-1">
+                    Existencias físicas en bodega, costo de adquisición, potencial de venta y margen proyectado de ganancia.
+                </p>
+                <a href="{{ url_for('reportes.inventario') }}" class="btn btn-success d-flex align-items-center justify-content-center gap-2 mt-2">
+                    <span>Generar Reporte</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

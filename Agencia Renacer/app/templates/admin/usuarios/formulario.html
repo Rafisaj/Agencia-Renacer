@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'nuevo' %}Nuevo Usuario{% else %}Editar Usuario{% endif %}{% endblock %}
+
+{% block page_icon %}<i class="bi bi-person-gear me-2 text-primary"></i>{% endblock %}
+{% block page_title %}{% if modo == 'nuevo' %}Nuevo Usuario{% else %}Editar Usuario{% endif %}{% endblock %}
+{% block page_subtitle %}
+    {% if modo == 'nuevo' %}Crear una nueva cuenta de acceso al sistema{% else %}Modificar datos del usuario: {{ usuario.nombre_completo }}{% endif %}
+{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios_index') }}">Usuarios</a></li>
+<li class="breadcrumb-item active" aria-current="page">{% if modo == 'nuevo' %}Nuevo{% else %}Editar{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-7">
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-{% if modo == 'nuevo' %}person-plus-fill{% else %}pencil-fill{% endif %} me-2"></i>
+                    {% if modo == 'nuevo' %}Datos del Nuevo Usuario{% else %}Editar Cuenta de Usuario{% endif %}
+                </h6>
+            </div>
+
+            <form method="POST"
+                  action="{% if modo == 'nuevo' %}{{ url_for('admin.usuario_nuevo') }}{% else %}{{ url_for('admin.usuario_editar', id_usuario=usuario.id_usuario) }}{% endif %}"
+                  class="needs-validation" novalidate id="formUsuario">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="card-body p-4">
+                    <div class="row g-3">
+
+                        <!-- Nombre Completo -->
+                        <div class="col-12">
+                            <label for="nombre_completo" class="form-label fw-semibold">
+                                Nombre Completo <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control form-control-lg"
+                                   id="nombre_completo"
+                                   name="nombre_completo"
+                                   value="{{ usuario.nombre_completo if usuario else '' }}"
+                                   placeholder="Ej: Juan Carlos Pérez López"
+                                   required
+                                   minlength="3"
+                                   autocomplete="off">
+                            <div class="invalid-feedback">El nombre completo es obligatorio (mínimo 3 caracteres).</div>
+                        </div>
+
+                        <!-- Nombre de Usuario -->
+                        <div class="col-md-6">
+                            <label for="nombre_usuario" class="form-label fw-semibold">
+                                Nombre de Usuario (Login) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text text-muted"><i class="bi bi-at"></i></span>
+                                <input type="text"
+                                       class="form-control {% if modo == 'editar' %}bg-light{% endif %}"
+                                       id="nombre_usuario"
+                                       name="nombre_usuario"
+                                       value="{{ usuario.nombre_usuario if usuario else '' }}"
+                                       placeholder="Ej: jperez"
+                                       required
+                                       minlength="3"
+                                       {% if modo == 'editar' %}readonly{% endif %}
+                                       autocomplete="off"
+                                       style="text-transform: lowercase;">
+                            </div>
+                            {% if modo == 'editar' %}
+                            <div class="form-text text-muted">
+                                <i class="bi bi-lock me-1"></i>El nombre de usuario no se puede modificar.
+                            </div>
+                            {% else %}
+                            <div class="invalid-feedback">El nombre de usuario es obligatorio (mínimo 3 caracteres).</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Rol -->
+                        <div class="col-md-6">
+                            <label for="id_rol" class="form-label fw-semibold">
+                                Rol del Usuario <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="id_rol" name="id_rol" required>
+                                <option value="">-- Seleccione un rol --</option>
+                                {% for rol in roles %}
+                                <option value="{{ rol.id_rol }}"
+                                    {% if usuario and usuario.id_rol == rol.id_rol %}selected{% endif %}>
+                                    {{ rol.nombre_rol }}
+                                    {% if rol.descripcion %} — {{ rol.descripcion }}{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Debe seleccionar un rol.</div>
+                        </div>
+
+                        <!-- Contraseña (solo en modo crear) -->
+                        {% if modo == 'nuevo' %}
+                        <div class="col-12">
+                            <hr class="my-2">
+                            <h6 class="text-secondary fw-semibold mb-3">
+                                <i class="bi bi-shield-lock me-1"></i>Configurar Contraseña
+                            </h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="password" class="form-label fw-semibold">
+                                Contraseña <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password"
+                                       name="password" minlength="6" required
+                                       placeholder="Mínimo 6 caracteres">
+                                <button class="btn btn-outline-secondary" type="button" id="btnTogglePwd"
+                                        title="Mostrar/ocultar contraseña">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="invalid-feedback">La contraseña debe tener al menos 6 caracteres.</div>
+                            <!-- Indicador fortaleza -->
+                            <div class="mt-2">
+                                <div class="progress" style="height:5px;">
+                                    <div class="progress-bar" id="barraFortaleza" role="progressbar"
+                                         style="width:0%;transition:width .3s"></div>
+                                </div>
+                                <small id="textoFortaleza" class="text-muted"></small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="password_confirm" class="form-label fw-semibold">
+                                Confirmar Contraseña <span class="text-danger">*</span>
+                            </label>
+                            <input type="password" class="form-control" id="password_confirm"
+                                   placeholder="Repita la contraseña" minlength="6" required>
+                            <div id="feedbackConfirmar" class="form-text text-danger d-none">
+                                <i class="bi bi-exclamation-circle me-1"></i>Las contraseñas no coinciden.
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Estado (solo en modo editar) -->
+                        {% if modo == 'editar' %}
+                        <div class="col-12">
+                            <hr class="my-2">
+                            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded border">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox"
+                                           role="switch" id="estado" name="estado"
+                                           value="1"
+                                           {% if usuario and usuario.activo %}checked{% endif %}
+                                           {% if usuario and usuario.id_usuario == id_usuario_sesion %}disabled{% endif %}>
+                                    <label class="form-check-label fw-semibold" for="estado">Usuario Activo</label>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Los usuarios inactivos no pueden iniciar sesión.</small>
+                                    {% if usuario and usuario.id_usuario == id_usuario_sesion %}
+                                    <small class="text-warning">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>No puede desactivar su propia cuenta.
+                                    </small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                    </div><!-- /row g-3 -->
+                </div><!-- /card-body -->
+
+                <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center p-4">
+                    <a href="{{ url_for('admin.usuarios_index') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary fw-bold px-4" id="btnGuardarUsuario">
+                        <i class="bi bi-{% if modo == 'nuevo' %}person-plus-fill{% else %}check2-circle{% endif %} me-2"></i>
+                        {% if modo == 'nuevo' %}Crear Usuario{% else %}Guardar Cambios{% endif %}
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+
+    // Forzar minúsculas en nombre de usuario
+    const inputUser = document.getElementById('nombre_usuario');
+    if (inputUser) {
+        inputUser.addEventListener('input', () => {
+            inputUser.value = inputUser.value.toLowerCase().replace(/\s/g, '');
+        });
+    }
+
+    {% if modo == 'nuevo' %}
+    // Toggle password visibility
+    const inputPwd = document.getElementById('password');
+    const btnToggle = document.getElementById('btnTogglePwd');
+    if (btnToggle && inputPwd) {
+        btnToggle.addEventListener('click', () => {
+            const isText = inputPwd.type === 'text';
+            inputPwd.type = isText ? 'password' : 'text';
+            btnToggle.querySelector('i').className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+        });
+    }
+
+    // Indicador de fortaleza
+    const barra = document.getElementById('barraFortaleza');
+    const texto = document.getElementById('textoFortaleza');
+    const inputConf = document.getElementById('password_confirm');
+    const feedback = document.getElementById('feedbackConfirmar');
+
+    if (inputPwd) {
+        inputPwd.addEventListener('input', () => {
+            const val = inputPwd.value;
+            let score = 0;
+            if (val.length >= 6)  score += 25;
+            if (val.length >= 10) score += 25;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 25;
+            if (/[0-9]/.test(val) || /[^A-Za-z0-9]/.test(val)) score += 25;
+            barra.style.width = score + '%';
+            if (score <= 25)      { barra.className = 'progress-bar bg-danger';  texto.textContent = 'Débil';    texto.className = 'text-danger small'; }
+            else if (score <= 50) { barra.className = 'progress-bar bg-warning'; texto.textContent = 'Moderada'; texto.className = 'text-warning small'; }
+            else if (score <= 75) { barra.className = 'progress-bar bg-info';    texto.textContent = 'Buena';    texto.className = 'text-info small'; }
+            else                  { barra.className = 'progress-bar bg-success'; texto.textContent = 'Fuerte';   texto.className = 'text-success small'; }
+            verificarCoincidencia();
+        });
+    }
+    if (inputConf) {
+        inputConf.addEventListener('input', verificarCoincidencia);
+    }
+    function verificarCoincidencia() {
+        if (!inputPwd || !inputConf) return;
+        if (inputConf.value && inputPwd.value !== inputConf.value) {
+            feedback && feedback.classList.remove('d-none');
+        } else {
+            feedback && feedback.classList.add('d-none');
+        }
+    }
+
+    // Bloquear submit si contraseñas no coinciden
+    const form = document.getElementById('formUsuario');
+    if (form) {
+        form.addEventListener('submit', e => {
+            if (inputPwd && inputConf && inputPwd.value !== inputConf.value) {
+                e.preventDefault();
+                e.stopPropagation();
+                feedback && feedback.classList.remove('d-none');
+                inputConf.focus();
+            }
+        });
+    }
+    {% endif %}
+});
+</script>
+{% endblock %}

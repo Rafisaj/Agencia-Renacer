@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Cartera de Clientes{% endblock %}
+
+{% block page_icon %}<i class="bi bi-people me-2 text-primary"></i>{% endblock %}
+{% block page_title %}Cartera de Clientes{% endblock %}
+{% block page_subtitle %}Control de saldos deudores, historial crediticio y préstamos de envases retornables{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item active" aria-current="page">Clientes</li>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('clientes.nuevo') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+    <i class="bi bi-person-plus-fill"></i>
+    <span>Nuevo Cliente</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Tabla Principal de Clientes -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-list-check me-2"></i>Directorio de Clientes y Puntos de Venta
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    Total: {{ clientes|length }} clientes
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaClientes">
+                        <thead class="table-light text-secondary">
+                            <tr>
+                                <th>Nombre Comercial / Contacto</th>
+                                <th>RUC / Cédula</th>
+                                <th>Teléfono</th>
+                                <th class="text-center">Deuda de Envases</th>
+                                <th class="text-end">Saldo Dinero (C$)</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center" style="width: 140px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in clientes %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-dark">
+                                        <a href="{{ url_for('clientes.ver', id_cliente=c.id_cliente) }}" class="text-decoration-none text-dark hover-primary">
+                                            {{ c.nombre_comercial }}
+                                        </a>
+                                    </div>
+                                    {% if c.nombre_contacto %}
+                                    <small class="text-muted"><i class="bi bi-person me-1"></i>{{ c.nombre_contacto }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border font-monospace">
+                                        {{ c.ruc_cedula }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if c.telefono %}
+                                    <span class="text-muted"><i class="bi bi-telephone me-1"></i>{{ c.telefono }}</span>
+                                    {% else %}
+                                    <span class="text-muted fst-italic">Sin teléfono</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if c.saldo_envases <= 10 %}
+                                    <span class="badge bg-success px-2 py-1 shadow-sm" data-bs-toggle="tooltip" title="Saldo bajo control (0 a 10 envases)">
+                                        <i class="bi bi-shield-check me-1"></i>{{ c.saldo_envases }} envases
+                                    </span>
+                                    {% elif c.saldo_envases <= 20 %}
+                                    <span class="badge bg-warning text-dark px-2 py-1 shadow-sm" data-bs-toggle="tooltip" title="Saldo moderado (11 a 20 envases)">
+                                        <i class="bi bi-exclamation-circle me-1"></i>{{ c.saldo_envases }} envases
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger px-2 py-1 shadow-sm" data-bs-toggle="tooltip" title="Alerta: Alto volumen de envases pendientes (>20)">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ c.saldo_envases }} envases
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold">
+                                    {% if c.saldo_dinero > 0 %}
+                                    <span class="text-danger">C$ {{ "%.2f"|format(c.saldo_dinero) }}</span>
+                                    {% else %}
+                                    <span class="text-success">C$ 0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if c.estado %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Activo</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('clientes.ver', id_cliente=c.id_cliente) }}" 
+                                           class="btn btn-outline-info" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Ver ficha y movimientos">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{{ url_for('clientes.editar', id_cliente=c.id_cliente) }}" 
+                                           class="btn btn-outline-warning" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Editar cliente">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        {% if tiene_rol('Admin') %}
+                                        <button type="button" 
+                                                class="btn btn-outline-danger" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#modalEliminarCliente"
+                                                data-id="{{ c.id_cliente }}"
+                                                data-nombre="{{ c.nombre_comercial }}"
+                                                data-envases="{{ c.saldo_envases }}"
+                                                data-dinero="{{ c.saldo_dinero }}"
+                                                title="Desactivar cliente">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    <i class="bi bi-people fs-2 d-block mb-2 text-secondary"></i>
+                                    No hay clientes registrados en la cartera.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación de Eliminación de Cliente -->
+<div class="modal fade" id="modalEliminarCliente" tabindex="-1" aria-labelledby="modalEliminarClienteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="modalEliminarClienteLabel">
+                    <i class="bi bi-person-x-fill me-2"></i>Desactivar Cliente
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEliminarCliente" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <p>¿Deseas dar de baja al siguiente cliente?</p>
+                    <div class="alert alert-light border p-3 mb-3">
+                        <div class="fw-bold text-dark fs-6" id="modalClienteNombre"></div>
+                        <div class="mt-2 small text-muted">
+                            <div><i class="bi bi-arrow-repeat me-1"></i>Envases adeudados: <strong id="modalClienteEnvases" class="text-dark">0</strong></div>
+                            <div><i class="bi bi-cash me-1"></i>Saldo pendiente: <strong id="modalClienteDinero" class="text-dark">C$ 0.00</strong></div>
+                        </div>
+                    </div>
+                    <div id="alertaDeuda" class="alert alert-warning py-2 small d-none">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>Atención:</strong> Si el cliente tiene deudas de envases o dinero pendientes, el sistema no permitirá su desactivación.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger d-flex align-items-center gap-1">
+                        <i class="bi bi-trash"></i> Desactivar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEliminar = document.getElementById('modalEliminarCliente');
+    if (modalEliminar) {
+        modalEliminar.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+            const nombre = button.getAttribute('data-nombre');
+            const envases = parseInt(button.getAttribute('data-envases') || 0);
+            const dinero = parseFloat(button.getAttribute('data-dinero') || 0);
+
+            document.getElementById('modalClienteNombre').textContent = nombre;
+            document.getElementById('modalClienteEnvases').textContent = envases + ' unidades';
+            document.getElementById('modalClienteDinero').textContent = 'C$ ' + dinero.toFixed(2);
+            document.getElementById('formEliminarCliente').action = `/clientes/eliminar/${id}`;
+
+            const alertaDeuda = document.getElementById('alertaDeuda');
+            if (envases > 0 || dinero > 0) {
+                alertaDeuda.classList.remove('d-none');
+            } else {
+                alertaDeuda.classList.add('d-none');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

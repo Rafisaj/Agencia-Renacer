@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Reporte de Inventario y Valorización{% endblock %}
+
+{% block page_icon %}<i class="bi bi-boxes me-2 text-success"></i>{% endblock %}
+{% block page_title %}Inventario y Valorización de Bodega{% endblock %}
+{% block page_subtitle %}Existencias físicas, costos de adquisición y potencial comercial{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{{ url_for('reportes.index') }}">Reportes</a></li>
+<li class="breadcrumb-item active" aria-current="page">Inventario Valorizado</li>
+{% endblock %}
+
+{% block page_actions %}
+<button onclick="window.print()" class="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm">
+    <i class="bi bi-printer"></i> Imprimir Reporte
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- KPIs de Valorización -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm border-start border-primary border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Unidades en Bodega</small>
+                <h3 class="fw-bold mb-0 text-primary">{{ reporte.total_unidades }} <small class="fs-6 text-muted">items</small></h3>
+                <small class="text-muted">Stock físico consolidado</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm border-start border-info border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Costo Total Inventario</small>
+                <h4 class="fw-bold mb-0 text-dark">C$ {{ "%.2f"|format(reporte.valor_costo_total) }}</h4>
+                <small class="text-muted">Capital invertido en compras</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Valor de Venta Proyectado</small>
+                <h4 class="fw-bold mb-0 text-success">C$ {{ "%.2f"|format(reporte.valor_venta_total) }}</h4>
+                <small class="text-muted">Ingreso bruto esperado</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body p-3">
+                <small class="text-muted fw-semibold text-uppercase">Margen / Ganancia</small>
+                <h4 class="fw-bold mb-0 text-dark">C$ {{ "%.2f"|format(reporte.ganancia_potencial) }}</h4>
+                <small class="text-muted">Margen bruto proyectado</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Detallada de Inventario -->
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-primary">
+                    <i class="bi bi-grid-3x3-gap me-2"></i>Detalle de Existencias por Producto
+                </h6>
+                <span class="badge bg-light text-dark border">
+                    {{ reporte.filas|length }} productos activos
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 datatable" id="tablaInventarioValorizado">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th class="text-center">Stock Bodega</th>
+                                <th class="text-end">Costo Unit. (C$)</th>
+                                <th class="text-end">Costo Total (C$)</th>
+                                <th class="text-end">Precio Venta (C$)</th>
+                                <th class="text-end">Valor Venta (C$)</th>
+                                <th class="text-center">Estado Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for r in reporte.filas %}
+                            <tr>
+                                <td class="font-monospace fw-bold text-muted">{{ r.codigo }}</td>
+                                <td class="fw-semibold text-dark">{{ r.nombre }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ r.categoria }}</span></td>
+                                <td class="text-center fw-bold fs-6">{{ r.stock_bodega }}</td>
+                                <td class="text-end text-muted">C$ {{ "%.2f"|format(r.precio_costo) }}</td>
+                                <td class="text-end fw-semibold text-dark">C$ {{ "%.2f"|format(r.valor_costo_total) }}</td>
+                                <td class="text-end text-muted">C$ {{ "%.2f"|format(r.precio_venta) }}</td>
+                                <td class="text-end fw-bold text-success">C$ {{ "%.2f"|format(r.valor_venta_total) }}</td>
+                                <td class="text-center">
+                                    {% if r.stock_bodega > 10 %}
+                                    <span class="badge bg-success">Óptimo</span>
+                                    {% elif r.stock_bodega >= 5 %}
+                                    <span class="badge bg-warning text-dark">Medio</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Crítico</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    No hay productos registrados en el inventario.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
